@@ -1,0 +1,5 @@
+delivery_time_group,orders,avg_review_score
+0-5 days,13759,4.45
+6-10 days,32916,4.36
+11-20 days,35265,4.22
+20+ days,13884,3.23

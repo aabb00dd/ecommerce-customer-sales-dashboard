@@ -1,0 +1,9 @@
+payment_types,orders,revenue
+credit_card,72122,12008829.96
+boleto,19191,2786379.66
+voucher,1498,159336.13
+debit_card,1484,209154.45
+"credit_card,voucher",1097,160542.02
+"voucher,credit_card",1084,165127.05
+"credit_card,debit_card",1,152.82
+,1,143.46
