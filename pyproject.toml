@@ -3,11 +3,11 @@ name = "ecommerce-customer-sales-dashboard"
 version = "1.0.0"
 description = "SQLite analytics pipeline for the Olist dataset"
 requires-python = ">=3.12,<3.13"
-dependencies = ["pandas>=2.2,<3"]
+dependencies = ["pandas>=2.2,<4"]
 
 [dependency-groups]
 notebook = ["jupyterlab>=4.5,<5", "matplotlib>=3.9,<4"]
-dev = ["pytest>=9,<10", "pytest-cov>=7,<8", "ruff==0.15.21"]
+dev = ["pytest>=9,<10", "pytest-cov>=7,<8", "ruff==0.17.6"]
 
 [tool.uv]
 package = false
