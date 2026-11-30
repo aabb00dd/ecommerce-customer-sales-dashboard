@@ -1,161 +1,55 @@
 # E-Commerce Customer & Sales Analytics Dashboard
 
-An end-to-end data analytics and business intelligence project using the **Olist Brazilian E-Commerce Dataset**.
+A SQLite and Python pipeline that turns Olist's Brazilian marketplace CSVs into delivered-order KPIs, an exploratory notebook and an Excel dashboard. It covers sales by month, region and category, plus payments, delivery and customer reviews.
 
-This project analyzes sales performance, customer regions, product categories, payments, delivery performance, seller performance, and customer satisfaction using **SQL, Python, Pandas, Matplotlib, and Excel**.
+![Archived Excel dashboard preview](dashboard/screenshots/ecommerce_dashboard_full_preview.png)
 
-## Dashboard Preview
+## Data and method
 
-![Dashboard Preview](dashboard/screenshots/ecommerce_dashboard_full_preview.png)
+Obtain the nine CSVs from the [Olist Brazilian E-Commerce Public Dataset](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce) under the terms listed by Olist. The source covers 2016–2018. Store the files locally in `data/raw/`. The raw dataset is credited to Olist and follows its own terms. See [LICENSE.txt](LICENSE.txt) for project code.
 
-## Project Objective
-
-The goal of this project was to build a complete analytics workflow from raw e-commerce data to business insights.
-
-The project includes:
-
-- Loading raw CSV files into a SQLite database
-- Running SQL data quality checks
-- Creating a reusable SQL dashboard view
-- Writing KPI and business analysis queries
-- Performing exploratory data analysis in Python
-- Exporting dashboard-ready CSV files
-- Building an Excel dashboard
-- Writing business insights and recommendations
-
-## Dataset
-
-**Dataset:** Olist Brazilian E-Commerce Public Dataset  
-**Source:** Kaggle  
-**Period analyzed:** 2016–2018  
-**Scope:** Delivered orders only  
-**Granularity:** Order-item level  
-
-The dataset includes multiple relational tables:
-
-| Table | Description |
-|---|---|
-| `orders` | Order status and timestamps |
-| `order_items` | Product-level order items, price, freight value, and seller ID |
-| `customers` | Customer city, state, and customer identifiers |
-| `products` | Product category and product attributes |
-| `sellers` | Seller location and seller identifiers |
-| `order_payments` | Payment type, payment value, and installment data |
-| `order_reviews` | Customer review scores |
-| `category_translation` | English translations of product category names |
-| `geolocation` | Brazilian zip code geolocation data |
-
-## Tools Used
-
-- SQL / SQLite
-- Python
-- Pandas
-- Matplotlib
-- Excel
-- Jupyter Notebook
-- Git / GitHub
-
-## Project Workflow
-
-```text
-Raw CSV files
-→ SQLite database
-→ SQL data checks
-→ SQL dashboard view
-→ KPI and business analysis queries
-→ Python EDA
-→ Dashboard-ready CSV exports
-→ Excel dashboard
-→ Insights report
+```mermaid
+flowchart LR
+    CSV["Olist CSVs"] --> DB["SQLite tables and key checks"]
+    DB --> Views["Item, category-order and seller-order views"]
+    Views --> KPI["KPI and business queries"]
+    Views --> Exports["Local CSV exports"]
+    Exports --> EDA["Jupyter exploration"]
+    Exports --> Excel["Excel dashboard"]
 ```
 
-## Business Questions
+- The main view includes exactly one row per delivered order item. Item revenue is price plus freight, in Brazilian reais.
+- Multiple reviews are averaged per order before joining. Category and seller summaries weight each reviewed order once within its category or seller and keep unreviewed orders in revenue totals.
+- Payment totals repeat across items from the same order. Aggregate them at order grain. The payment-type breakdown groups combinations of methods and reports item revenue, which may differ from payment value.
+- Delivery timeliness is unknown when either date is missing or invalid. The on-time rate uses orders with both dates.
 
-This project answers the following business questions:
+## Rebuild locally
 
-1. Which product categories generate the most revenue?
-2. Which customer states generate the most orders and revenue?
-3. How does revenue change over time?
-4. How does delivery time affect customer review scores?
-5. Which categories have high revenue but lower satisfaction?
-6. Which payment methods are most used?
-7. Which sellers generate the most revenue?
+Requirements are Python 3.12 and [uv](https://docs.astral.sh/uv/). Run from the repository root:
 
-## Key KPIs
-
-| KPI | Value |
-|---|---:|
-| Total Revenue | R$15,489,665.55 |
-| Delivered Orders | 96,478 |
-| Order Items | 110,840 |
-| Average Order Value | R$160.55 |
-| Average Review Score | 4.16 |
-| Average Delivery Time | 12.56 days |
-| On-Time Delivery Rate | 91.88% |
-
-## Dashboard Features
-
-The Excel dashboard includes:
-
-- KPI cards
-- Monthly revenue trend
-- Top product categories by revenue
-- Revenue by customer state
-- Orders by payment type
-- Average review score by product category
-- Delivery time vs review score
-- Top sellers by revenue
-- Filter-ready data for year, month, product category, customer state, and payment type
-
-## Key Insights
-
-- **Health and beauty** was the highest-revenue category, generating over **R$1.4M**.
-- **São Paulo (SP)** was the strongest customer state, generating over **R$5.7M** in revenue.
-- Revenue peaked in **November 2017**, suggesting strong seasonal demand.
-- Faster deliveries were associated with higher review scores.
-- Orders delivered in **0–5 days** had an average review score of **4.45**.
-- Orders delivered in **20+ days** had an average review score of **3.23**.
-- Some high-revenue categories, such as **bed_bath_table** and **computers_accessories**, had average review scores below 4.0.
-- Credit card was the dominant payment method, representing the majority of orders and revenue.
-
-## Recommendations
-
-- Improve delivery speed and reliability to increase customer satisfaction.
-- Investigate high-revenue categories with lower review scores.
-- Maintain strong performance in São Paulo while identifying growth opportunities in other states.
-- Monitor top sellers to identify operational and customer satisfaction risks.
-- Continue optimizing the checkout and credit card payment experience.
-
-## Notes
-
-Revenue was calculated as:
-
-```text
-item_revenue = price + freight_value
+```sh
+uv sync --locked --no-dev
+uv run --locked --no-dev python sql/01_create_database.py
+uv run --locked --no-dev python sql/03_run_basic_checks.py
+uv run --locked --no-dev python sql/05_run_dashboard_view.py
+uv run --locked --no-dev python sql/08_export_dashboard_data.py
 ```
 
-Only delivered orders were used in the main analysis:
+Run the [KPI queries](sql/06_kpi_queries.sql) and [business queries](sql/07_business_questions.sql) against `database/olist.db` in a SQLite client. The build validates join keys and replaces the local database only after all inputs load. The loader accepts `--raw-dir`; all commands accept `--database`. Exports default to `data/generated/` and accept `--output-dir`.
 
-```text
-order_status = 'delivered'
+For the [exploratory notebook](notebooks/01_eda.ipynb), run `uv run --locked --group notebook jupyter lab notebooks/01_eda.ipynb`. It reads the new export when available and falls back to the archived export. Notebook summary exports go to `data/generated/eda/`.
+
+## Historical dashboard evidence
+
+The [Excel workbook](dashboard/ecommerce_customer_sales_dashboard_full.xlsx), screenshot and [insights report](reports/insights_report.md) are from the original analysis. They report approximately R$15.49 million in item revenue, 96,478 delivered orders and an average review score of 4.16. Rebuilt figures may differ because the revised pipeline corrects review joins, review weighting and the treatment of unknown delivery dates. Refresh the workbook from new CSVs in Excel to apply the revised method to its charts. The relationship between delivery time and review score is observational.
+
+## Testing
+
+```sh
+uv sync --locked
+uv run --locked ruff check .
+uv run --locked ruff format --check .
+uv run --locked pytest --cov=sql --cov-report=term-missing
 ```
 
-## Project Outcome
-
-This project demonstrates practical skills in:
-
-- SQL database creation
-- SQL joins and KPI queries
-- Data cleaning
-- Exploratory data analysis
-- Business intelligence dashboarding
-- Business insight generation
-- Reporting and recommendations
-
-The project is designed for roles such as:
-
-- Data Analyst
-- BI Analyst
-- Analytics Intern
-- Data Science Intern
-- Junior Data Consultant
+GitHub Actions runs Ruff and a deterministic SQLite integration suite. The fixture checks the CLI, join grain, review and payment aggregation, delivery denominators, exports and recovery from invalid inputs. It does not depend on the Olist download.
