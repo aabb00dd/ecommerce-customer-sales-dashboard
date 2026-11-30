@@ -21,7 +21,7 @@ flowchart LR
 - The main view includes exactly one row per delivered order item. Item revenue is price plus freight, in Brazilian reais.
 - Multiple reviews are averaged per order before joining. Category and seller summaries weight each reviewed order once within its category or seller and keep unreviewed orders in revenue totals.
 - Payment totals repeat across items from the same order. Aggregate them at order grain. The payment-type breakdown groups combinations of methods and reports item revenue, which may differ from payment value.
-- Delivery timeliness is unknown when either date is missing or invalid. The on-time rate uses orders with both dates.
+- Deliveries on the estimated calendar date count as on time. Timeliness is unknown when either date is missing or invalid. The on-time rate uses orders with both dates.
 
 ## Rebuild locally
 

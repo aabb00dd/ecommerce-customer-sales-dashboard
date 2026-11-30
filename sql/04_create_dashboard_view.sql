@@ -60,9 +60,9 @@ SELECT
     ) AS delivery_days,
 
     CASE
-        WHEN julianday(o.order_delivered_customer_date) IS NULL
-          OR julianday(o.order_estimated_delivery_date) IS NULL THEN NULL
-        WHEN julianday(o.order_delivered_customer_date) <= julianday(o.order_estimated_delivery_date) THEN 1
+        WHEN date(o.order_delivered_customer_date) IS NULL
+          OR date(o.order_estimated_delivery_date) IS NULL THEN NULL
+        WHEN date(o.order_delivered_customer_date) <= date(o.order_estimated_delivery_date) THEN 1
         ELSE 0
     END AS delivered_on_time
 

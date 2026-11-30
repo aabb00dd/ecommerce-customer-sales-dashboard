@@ -35,7 +35,7 @@ def olist(tmp_path):
         "orders": (
             "order_id,customer_id,order_status,order_purchase_timestamp,order_approved_at,"
             "order_delivered_carrier_date,order_delivered_customer_date,order_estimated_delivery_date\n"
-            "a,c1,delivered,2018-01-01,,,2018-01-02,2018-01-03\n"
+            "a,c1,delivered,2018-01-01,,,2018-01-03 14:30:00,2018-01-03 00:00:00\n"
             "b,c2,delivered,2018-01-01,,,2018-01-04,\n"
             "c,c2,delivered,2018-01-01,,,2018-01-04,2018-01-03\n"
             "missing,c2,delivered,2018-01-01,,,2018-01-04,2018-01-03\n"
