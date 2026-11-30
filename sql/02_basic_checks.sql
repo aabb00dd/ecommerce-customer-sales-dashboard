@@ -16,7 +16,7 @@ UNION ALL
 SELECT 'category_translation', COUNT(*) FROM category_translation;
 
 -- Check order status distribution
-SELECT 
+SELECT
     order_status,
     COUNT(*) AS orders
 FROM orders
@@ -24,7 +24,7 @@ GROUP BY order_status
 ORDER BY orders DESC;
 
 -- Check date range
-SELECT 
+SELECT
     MIN(order_purchase_timestamp) AS first_order,
     MAX(order_purchase_timestamp) AS last_order
 FROM orders;

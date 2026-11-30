@@ -29,13 +29,12 @@ LIMIT 15;
 WITH category_metrics AS (
     SELECT
         product_category,
-        ROUND(SUM(item_revenue), 2) AS revenue,
-        COUNT(DISTINCT order_id) AS orders,
+        ROUND(SUM(revenue), 2) AS revenue,
+        COUNT(*) AS orders,
         ROUND(AVG(review_score), 2) AS avg_review_score
-    FROM dashboard_order_items
-    WHERE review_score IS NOT NULL
+    FROM dashboard_category_orders
     GROUP BY product_category
-    HAVING orders >= 100
+    HAVING COUNT(*) >= 100
 )
 SELECT
     product_category,
@@ -183,12 +182,11 @@ SELECT
     seller_id,
     seller_city,
     seller_state,
-    ROUND(SUM(item_revenue), 2) AS revenue,
-    COUNT(DISTINCT order_id) AS orders,
-    COUNT(*) AS order_items,
+    ROUND(SUM(revenue), 2) AS revenue,
+    COUNT(*) AS orders,
+    SUM(order_items) AS order_items,
     ROUND(AVG(review_score), 2) AS avg_review_score
-FROM dashboard_order_items
-WHERE review_score IS NOT NULL
+FROM dashboard_seller_orders
 GROUP BY seller_id, seller_city, seller_state
 ORDER BY revenue DESC
 LIMIT 20;
@@ -235,6 +233,6 @@ SELECT
     COUNT(DISTINCT order_id) AS orders
 FROM dashboard_order_items
 GROUP BY product_category
-HAVING orders >= 100
+HAVING COUNT(*) >= 100
 ORDER BY freight_share_percent DESC
 LIMIT 15;

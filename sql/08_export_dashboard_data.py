@@ -1,57 +1,40 @@
+"""Export dashboard data and summary CSVs from SQLite."""
+
+import argparse
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 
 import pandas as pd
 
-
 BASE_DIR = Path(__file__).resolve().parents[1]
 DB_PATH = BASE_DIR / "database" / "olist.db"
-PROCESSED_DIR = BASE_DIR / "data" / "processed"
-
-PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
+OUTPUT_DIR = BASE_DIR / "data" / "generated"
 
 
-def export_query(conn: sqlite3.Connection, query: str, output_name: str) -> None:
-    """Run a SQL query and export the result to data/processed."""
-    output_path = PROCESSED_DIR / output_name
-    df = pd.read_sql_query(query, conn)
-    df.to_csv(output_path, index=False)
-
-    print(f"Exported: {output_path}")
-    print(f"Rows: {df.shape[0]}, Columns: {df.shape[1]}")
-    print("-" * 60)
+def export_query(
+    conn: sqlite3.Connection, output_dir: Path, query: str, name: str
+) -> None:
+    output_path = output_dir / name
+    rows = pd.read_sql_query(query, conn)
+    rows.to_csv(output_path, index=False)
+    print(f"Exported {len(rows)} rows to {output_path}")
 
 
-def main() -> None:
-    if not DB_PATH.exists():
-        raise FileNotFoundError(
-            f"Database not found: {DB_PATH}\n"
-            "Run this first: python sql/01_create_database.py"
-        )
-
-    conn = sqlite3.connect(DB_PATH)
-
-    # Check that the dashboard view exists
-    view_check = pd.read_sql_query(
-        """
-        SELECT name
-        FROM sqlite_master
-        WHERE type = 'view'
-          AND name = 'dashboard_order_items';
-        """,
-        conn,
-    )
-
-    if view_check.empty:
-        conn.close()
+def export_dashboard(conn: sqlite3.Connection, output_dir: Path) -> None:
+    view = conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE type = 'view' AND name = 'dashboard_order_items'"
+    ).fetchone()
+    if view is None:
         raise ValueError(
-            "The view 'dashboard_order_items' does not exist.\n"
-            "Run this first: python sql/05_run_dashboard_view.py"
+            "Create the dashboard views with sql/05_run_dashboard_view.py first."
         )
+    output_dir.mkdir(parents=True, exist_ok=True)
 
     # 1. Full dashboard dataset
     export_query(
         conn,
+        output_dir,
         """
         SELECT *
         FROM dashboard_order_items;
@@ -62,6 +45,7 @@ def main() -> None:
     # 2. Monthly revenue
     export_query(
         conn,
+        output_dir,
         """
         SELECT
             strftime('%Y-%m', order_purchase_timestamp) AS order_month,
@@ -78,14 +62,15 @@ def main() -> None:
     # 3. Product category revenue
     export_query(
         conn,
+        output_dir,
         """
         SELECT
             product_category,
-            ROUND(SUM(item_revenue), 2) AS revenue,
-            COUNT(DISTINCT order_id) AS orders,
-            COUNT(*) AS order_items,
+            ROUND(SUM(co.revenue), 2) AS revenue,
+            COUNT(*) AS orders,
+            SUM(order_items) AS order_items,
             ROUND(AVG(review_score), 2) AS avg_review_score
-        FROM dashboard_order_items
+        FROM dashboard_category_orders co
         GROUP BY product_category
         ORDER BY revenue DESC;
         """,
@@ -95,6 +80,7 @@ def main() -> None:
     # 4. State revenue
     export_query(
         conn,
+        output_dir,
         """
         WITH state_order_totals AS (
             SELECT
@@ -119,6 +105,7 @@ def main() -> None:
     # 5. Delivery time vs review score
     export_query(
         conn,
+        output_dir,
         """
         WITH order_delivery_reviews AS (
             SELECT
@@ -155,6 +142,7 @@ def main() -> None:
     # 6. Payment type summary
     export_query(
         conn,
+        output_dir,
         """
         SELECT
             payment_types,
@@ -170,17 +158,17 @@ def main() -> None:
     # 7. Top sellers
     export_query(
         conn,
+        output_dir,
         """
         SELECT
             seller_id,
             seller_city,
             seller_state,
-            ROUND(SUM(item_revenue), 2) AS revenue,
-            COUNT(DISTINCT order_id) AS orders,
-            COUNT(*) AS order_items,
+            ROUND(SUM(so.revenue), 2) AS revenue,
+            COUNT(*) AS orders,
+            SUM(order_items) AS order_items,
             ROUND(AVG(review_score), 2) AS avg_review_score
-        FROM dashboard_order_items
-        WHERE review_score IS NOT NULL
+        FROM dashboard_seller_orders so
         GROUP BY seller_id, seller_city, seller_state
         ORDER BY revenue DESC
         LIMIT 50;
@@ -188,8 +176,15 @@ def main() -> None:
         "top_sellers.csv",
     )
 
-    conn.close()
-    print("All dashboard datasets exported successfully.")
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--database", type=Path, default=DB_PATH)
+    parser.add_argument("--output-dir", type=Path, default=OUTPUT_DIR)
+    args = parser.parse_args()
+    uri = f"{args.database.resolve().as_uri()}?mode=ro"
+    with closing(sqlite3.connect(uri, uri=True)) as conn:
+        export_dashboard(conn, args.output_dir)
 
 
 if __name__ == "__main__":
