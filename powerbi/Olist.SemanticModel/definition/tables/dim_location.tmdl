@@ -1,0 +1,50 @@
+table dim_location
+
+	column location_key
+		dataType: string
+		sourceColumn: location_key
+		summarizeBy: none
+
+	column zip_prefix
+		dataType: string
+		sourceColumn: zip_prefix
+		summarizeBy: none
+
+	column city
+		dataType: string
+		sourceColumn: city
+		dataCategory: City
+		summarizeBy: none
+
+	column state
+		dataType: string
+		sourceColumn: state
+		dataCategory: StateOrProvince
+		summarizeBy: none
+
+	column country
+		dataType: string
+		sourceColumn: country
+		dataCategory: Country
+		summarizeBy: none
+
+	column latitude
+		dataType: double
+		sourceColumn: latitude
+		dataCategory: Latitude
+		summarizeBy: none
+
+	column longitude
+		dataType: double
+		sourceColumn: longitude
+		dataCategory: Longitude
+		summarizeBy: none
+
+	partition dim_location = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(DbServer, DbName),
+				    Data = Source{[Schema=GoldSchema, Item="dim_location"]}[Data]
+				in
+				    Data

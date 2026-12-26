@@ -1,0 +1,10 @@
+{
+  "name": "Olist Analytics",
+  "dataColors": ["#075985", "#00796B", "#91520B", "#6B478C", "#A23C4D", "#334155"],
+  "background": "#FFFFFF",
+  "foreground": "#152338",
+  "tableAccent": "#075985",
+  "good": "#00796B",
+  "neutral": "#91520B",
+  "bad": "#A23C4D"
+}

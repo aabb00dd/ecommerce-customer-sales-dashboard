@@ -1,0 +1,71 @@
+table fact_order_items
+
+	column order_id
+		dataType: string
+		sourceColumn: order_id
+		summarizeBy: none
+
+	column order_item_id
+		dataType: int64
+		sourceColumn: order_item_id
+		summarizeBy: none
+
+	column product_key
+		dataType: string
+		sourceColumn: product_key
+		summarizeBy: none
+
+	column seller_key
+		dataType: string
+		sourceColumn: seller_key
+		summarizeBy: none
+
+	column customer_key
+		dataType: string
+		sourceColumn: customer_key
+		summarizeBy: none
+		isHidden
+
+	column order_date
+		dataType: dateTime
+		sourceColumn: order_date
+		formatString: yyyy-MM-dd
+		summarizeBy: none
+
+	column location_key
+		dataType: string
+		sourceColumn: location_key
+		summarizeBy: none
+		isHidden
+
+	column order_status
+		dataType: string
+		sourceColumn: order_status
+		summarizeBy: none
+
+	column price
+		dataType: decimal
+		sourceColumn: price
+		formatString: "R$" #,0.00
+		summarizeBy: none
+
+	column freight_value
+		dataType: decimal
+		sourceColumn: freight_value
+		formatString: "R$" #,0.00
+		summarizeBy: none
+
+	column item_revenue
+		dataType: decimal
+		sourceColumn: item_revenue
+		formatString: "R$" #,0.00
+		summarizeBy: none
+
+	partition fact_order_items = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(DbServer, DbName),
+				    Data = Source{[Schema=GoldSchema, Item="fact_order_items"]}[Data]
+				in
+				    Data

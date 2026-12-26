@@ -1,0 +1,63 @@
+name: olist
+x-pipeline-env: &pipeline-env
+  PGHOST: postgres
+  PGPORT: "5432"
+  PGDATABASE: "${POSTGRES_DB:-olist}"
+  PGUSER: "${POSTGRES_USER:-olist}"
+  PGPASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}"
+  DBT_LOG_PATH: /app/data/.dbt/logs
+  DBT_TARGET_PATH: /app/data/.dbt/target
+  OLIST_ALERT_WEBHOOK: "${OLIST_ALERT_WEBHOOK:-}"
+  OLIST_GOLD_READER: "${OLIST_GOLD_READER:-}"
+
+services:
+  postgres:
+    image: postgres:16-bookworm
+    environment:
+      POSTGRES_DB: "${POSTGRES_DB:-olist}"
+      POSTGRES_USER: "${POSTGRES_USER:-olist}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}"
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  pipeline:
+    build:
+      context: .
+      target: pipeline
+    user: "${OLIST_UID:-1000}:${OLIST_GID:-1000}"
+    environment:
+      <<: *pipeline-env
+      OLIST_INTEGRATION: "${OLIST_INTEGRATION:-0}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./data:/app/data
+      - ./data/raw:/app/data/raw:ro
+
+  airflow:
+    profiles: [orchestration]
+    build:
+      context: .
+      target: orchestrator
+    environment: *pipeline-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${AIRFLOW_PORT:-8790}:8080"
+    volumes:
+      - ./data:/app/data
+      - ./data/raw:/app/data/raw:ro
+      - airflow_data:/home/olist/airflow
+
+volumes:
+  postgres_data:
+  airflow_data:

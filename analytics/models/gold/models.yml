@@ -1,0 +1,250 @@
+version: 2
+models:
+  - name: dim_customers
+    description: "One row per Olist customer ID; use customer_unique_id to count people across orders."
+    columns:
+      - name: customer_unique_id
+        data_tests:
+          - not_null
+      - name: customer_segment
+        data_tests:
+          - not_null
+      - name: customer_key
+        data_tests:
+          - not_null
+          - unique
+  - name: dim_products
+    description: "One row per Olist product; translated, source, or unknown category."
+    columns:
+      - name: product_category
+        data_tests:
+          - not_null
+      - name: product_key
+        data_tests:
+          - not_null
+          - unique
+  - name: dim_sellers
+    description: "One row per seller with seller city, state and location reference."
+    columns:
+      - name: location_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_location')
+                field: location_key
+      - name: seller_key
+        data_tests:
+          - not_null
+          - unique
+  - name: dim_location
+    description: "One row per observed Brazilian zip prefix, normalized city and state."
+    columns:
+      - name: zip_prefix
+        data_tests:
+          - not_null
+      - name: city
+        data_tests:
+          - not_null
+      - name: state
+        data_tests:
+          - not_null
+      - name: location_key
+        data_tests:
+          - not_null
+          - unique
+  - name: dim_date
+    description: "One row per calendar day across complete order calendar years."
+    columns:
+      - name: year_month
+        data_tests:
+          - not_null
+      - name: date_day
+        data_tests:
+          - not_null
+          - unique
+  - name: fact_orders
+    description: "One row per order with resolved customer, across all statuses."
+    columns:
+      - name: customer_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customers')
+                field: customer_key
+      - name: location_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_location')
+                field: location_key
+      - name: order_date
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
+      - name: order_status
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [approved, canceled, created, delivered, invoiced, processing, shipped, unavailable]
+      - name: item_total
+        data_tests:
+          - not_null
+      - name: order_id
+        data_tests:
+          - not_null
+          - unique
+  - name: fact_order_items
+    description: "One row per order and item sequence. Price plus freight in BRL."
+    columns:
+      - name: order_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fact_orders')
+                field: order_id
+      - name: product_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_products')
+                field: product_key
+      - name: seller_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_sellers')
+                field: seller_key
+      - name: price
+        data_tests:
+          - not_null
+      - name: freight_value
+        data_tests:
+          - not_null
+      - name: item_revenue
+        data_tests:
+          - not_null
+      - name: customer_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customers')
+                field: customer_key
+      - name: location_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_location')
+                field: location_key
+      - name: order_date
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
+      - name: order_item_id
+        data_tests:
+          - not_null
+  - name: fact_payments
+    description: "One row per order and payment sequence. Multiple methods and installments can coexist."
+    columns:
+      - name: order_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fact_orders')
+                field: order_id
+      - name: payment_value
+        data_tests:
+          - not_null
+      - name: payment_type
+        data_tests:
+          - not_null
+      - name: customer_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customers')
+                field: customer_key
+      - name: location_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_location')
+                field: location_key
+      - name: order_date
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
+      - name: payment_sequential
+        data_tests:
+          - not_null
+  - name: fact_reviews
+    description: "One row per order and review ID. Review text is excluded from Gold."
+    columns:
+      - name: order_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fact_orders')
+                field: order_id
+      - name: review_score
+        data_tests:
+          - not_null
+      - name: customer_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customers')
+                field: customer_key
+      - name: location_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_location')
+                field: location_key
+      - name: order_date
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
+      - name: review_id
+        data_tests:
+          - not_null
+  - name: dq_relationships
+    description: "One row per unresolved child-parent link; a child may have multiple missing links."
+    columns:
+      - name: source_table
+        data_tests:
+          - not_null
+      - name: record_id
+        data_tests:
+          - not_null
+      - name: missing_parent
+        data_tests:
+          - not_null
+  - name: kpi_reconciliation
+    description: "One-row observed totals for this release. Used by automated source reconciliation."

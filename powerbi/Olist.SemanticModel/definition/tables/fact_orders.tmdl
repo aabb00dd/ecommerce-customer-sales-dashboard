@@ -1,0 +1,79 @@
+table fact_orders
+
+	column order_id
+		dataType: string
+		sourceColumn: order_id
+		summarizeBy: none
+
+	column customer_key
+		dataType: string
+		sourceColumn: customer_key
+		summarizeBy: none
+		isHidden
+
+	column order_date
+		dataType: dateTime
+		sourceColumn: order_date
+		formatString: yyyy-MM-dd
+		summarizeBy: none
+
+	column location_key
+		dataType: string
+		sourceColumn: location_key
+		summarizeBy: none
+		isHidden
+
+	column order_status
+		dataType: string
+		sourceColumn: order_status
+		summarizeBy: none
+
+	column order_purchase_timestamp
+		dataType: dateTime
+		sourceColumn: order_purchase_timestamp
+		summarizeBy: none
+
+	column order_delivered_customer_date
+		dataType: dateTime
+		sourceColumn: order_delivered_customer_date
+		summarizeBy: none
+
+	column order_estimated_delivery_date
+		dataType: dateTime
+		sourceColumn: order_estimated_delivery_date
+		summarizeBy: none
+
+	column item_count
+		dataType: int64
+		sourceColumn: item_count
+		summarizeBy: none
+
+	column item_total
+		dataType: decimal
+		sourceColumn: item_total
+		formatString: "R$" #,0.00
+		summarizeBy: none
+
+	column delivery_days
+		dataType: double
+		sourceColumn: delivery_days
+		summarizeBy: none
+
+	column delivered_on_time
+		dataType: boolean
+		sourceColumn: delivered_on_time
+		summarizeBy: none
+
+	column order_review_score
+		dataType: double
+		sourceColumn: order_review_score
+		summarizeBy: none
+
+	partition fact_orders = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(DbServer, DbName),
+				    Data = Source{[Schema=GoldSchema, Item="fact_orders"]}[Data]
+				in
+				    Data

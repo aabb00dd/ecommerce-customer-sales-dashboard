@@ -1,0 +1,15 @@
+version: 2
+sources:
+  - name: silver
+    schema: silver
+    description: Latest valid typed record per natural key after batch merges. Unresolved dimensions are tracked in dq_relationships.
+    tables:
+      - name: customers
+      - name: products
+      - name: sellers
+      - name: orders
+      - name: order_items
+      - name: order_payments
+      - name: order_reviews
+      - name: geolocation
+      - name: category_translation

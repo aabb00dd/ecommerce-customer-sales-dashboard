@@ -1,0 +1,58 @@
+table fact_reviews
+
+	column order_id
+		dataType: string
+		sourceColumn: order_id
+		summarizeBy: none
+
+	column review_id
+		dataType: string
+		sourceColumn: review_id
+		summarizeBy: none
+
+	column customer_key
+		dataType: string
+		sourceColumn: customer_key
+		summarizeBy: none
+		isHidden
+
+	column order_date
+		dataType: dateTime
+		sourceColumn: order_date
+		formatString: yyyy-MM-dd
+		summarizeBy: none
+
+	column location_key
+		dataType: string
+		sourceColumn: location_key
+		summarizeBy: none
+		isHidden
+
+	column order_status
+		dataType: string
+		sourceColumn: order_status
+		summarizeBy: none
+
+	column review_score
+		dataType: int64
+		sourceColumn: review_score
+		summarizeBy: none
+
+	column review_creation_date
+		dataType: dateTime
+		sourceColumn: review_creation_date
+		summarizeBy: none
+
+	column review_answer_timestamp
+		dataType: dateTime
+		sourceColumn: review_answer_timestamp
+		summarizeBy: none
+
+	partition fact_reviews = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(DbServer, DbName),
+				    Data = Source{[Schema=GoldSchema, Item="fact_reviews"]}[Data]
+				in
+				    Data

@@ -8,3 +8,14 @@ __pycache__/
 .ruff_cache/
 .coverage
 htmlcov/
+data/lake/
+data/inbox/
+data/validation/
+analytics/target/
+analytics/logs/
+.env
+*.pbix
+.pbi/
+.airflow/
+data/.dbt/
+analytics/.user.yml
