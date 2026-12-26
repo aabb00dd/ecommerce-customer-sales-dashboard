@@ -1,55 +1,75 @@
-# E-Commerce Customer & Sales Analytics Dashboard
+# Olist commerce data platform
 
-A SQLite and Python pipeline that turns Olist's Brazilian marketplace CSVs into delivered-order KPIs, an exploratory notebook and an Excel dashboard. It covers sales by month, region and category, plus payments, delivery and customer reviews.
+An end-to-end analytics platform for the Brazilian Olist marketplace. It answers how sales change over time, where customers return, which deliveries miss their estimate, and how product and seller performance relates to customer satisfaction.
 
-![Archived Excel dashboard preview](dashboard/screenshots/ecommerce_dashboard_full_preview.png)
-
-## Data and method
-
-Obtain the nine CSVs from the [Olist Brazilian E-Commerce Public Dataset](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce) under the terms listed by Olist. The source covers 2016–2018. Store the files locally in `data/raw/`. The raw dataset is credited to Olist and follows its own terms. See [LICENSE.txt](LICENSE.txt) for project code.
+The local stack uses Python, PySpark, Parquet, PostgreSQL, dbt, Airflow and Docker Compose. GitHub Actions checks code, warehouse models and the pipeline with deterministic fixtures. Power BI semantic and report build materials use the same Gold data contracts. Azure Storage and Microsoft Fabric are optional deployment targets.
 
 ```mermaid
 flowchart LR
-    CSV["Olist CSVs"] --> DB["SQLite tables and key checks"]
-    DB --> Views["Item, category-order and seller-order views"]
-    Views --> KPI["KPI and business queries"]
-    Views --> Exports["Local CSV exports"]
-    Exports --> EDA["Jupyter exploration"]
-    Exports --> Excel["Excel dashboard"]
+    Olist["Olist CSVs or dated inbox"] --> Bronze["Bronze / immutable Parquet"]
+    Bronze --> Spark["PySpark quality checks"]
+    Spark --> Silver["Silver / Parquet and PostgreSQL upserts"]
+    Silver --> dbt["dbt / models and tests"]
+    dbt --> Gold["Gold / PostgreSQL star schema"]
+    Gold --> PBI["Power BI semantic model"]
+    Gold --> Fabric["ADLS export / Fabric Lakehouse"]
+    Airflow["Airflow daily orchestration"] --> Bronze
+    Silver --> Quality["Checkpoints, rejected rows and alerts"]
 ```
 
-- The main view includes exactly one row per delivered order item. Item revenue is price plus freight, in Brazilian reais.
-- Multiple reviews are averaged per order before joining. Category and seller summaries weight each reviewed order once within its category or seller and keep unreviewed orders in revenue totals.
-- Payment totals repeat across items from the same order. Aggregate them at order grain. The payment-type breakdown groups combinations of methods and reports item revenue, which may differ from payment value.
-- Deliveries on the estimated calendar date count as on time. Timeliness is unknown when either date is missing or invalid. The on-time rate uses orders with both dates.
+## Run locally
 
-## Rebuild locally
-
-Requirements are Python 3.12 and [uv](https://docs.astral.sh/uv/). Run from the repository root:
+Requirements are Docker with Compose v2 and the nine CSVs from the [Olist Brazilian E-Commerce Public Dataset](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce). The upstream dataset covers 2016–2018 and has its own terms. Keep the CSVs in `data/raw/`. The project code is [MIT licensed](LICENSE.txt).
 
 ```sh
-uv sync --locked --no-dev
-uv run --locked --no-dev python sql/01_create_database.py
-uv run --locked --no-dev python sql/03_run_basic_checks.py
-uv run --locked --no-dev python sql/05_run_dashboard_view.py
-uv run --locked --no-dev python sql/08_export_dashboard_data.py
+mkdir -p data/raw
+cp .env.example .env
+# Set POSTGRES_PASSWORD in .env before starting
+docker compose up -d --wait postgres
+docker compose build pipeline
+docker compose run --rm pipeline python -m olist_pipeline.cli run --batch 2018-10-30
+docker compose run --rm pipeline python -m olist_pipeline.reconcile
 ```
 
-Run the [KPI queries](sql/06_kpi_queries.sql) and [business queries](sql/07_business_questions.sql) against `database/olist.db` in a SQLite client. The build validates join keys and replaces the local database only after all inputs load. The loader accepts `--raw-dir`; all commands accept `--database`. Exports default to `data/generated/` and accept `--output-dir`.
+The reconciliation reruns independent CSV calculations and compares the totals with Gold. Use a PostgreSQL client on `localhost:5432`, with the user, database and password in `.env`. Inspect the release in `gold.kpi_reconciliation` and the run history in `pipeline_ops.batch`. If your Linux UID or GID differs from 1000, set `OLIST_UID` and `OLIST_GID` in `.env` for the pipeline's bind mounts.
 
-For the [exploratory notebook](notebooks/01_eda.ipynb), run `uv run --locked --group notebook jupyter lab notebooks/01_eda.ipynb`. It reads the new export when available and falls back to the archived export. Notebook summary exports go to `data/generated/eda/`.
+For a new replay, follow the [incremental and Airflow instructions](docs/operations.md). Scheduled work consumes ready folders. The pipeline can also accept a manual batch, retry a checkpoint or take an older backfill. The [architecture and dimensional model](docs/architecture.md) define every table's grain, relationships, quality rules and release behavior.
 
-## Historical dashboard evidence
+## Verified business results
 
-The [Excel workbook](dashboard/ecommerce_customer_sales_dashboard_full.xlsx), screenshot and [insights report](reports/insights_report.md) are from the original analysis. They report approximately R$15.49 million in item revenue, 96,478 delivered orders and an average review score of 4.16. Rebuilt figures may differ because the revised pipeline corrects review joins, review weighting and the treatment of unknown delivery dates. Refresh the workbook from new CSVs in Excel to apply the revised method to its charts. The relationship between delivery time and review score is observational.
+| KPI | Full Olist snapshot |
+|---|---:|
+| Total orders | 99,441 |
+| Delivered orders | 96,478 |
+| Delivered line items | 110,197 |
+| Delivered revenue, including freight | R$15,419,773.75 |
+| Average delivered order value | R$159.83 |
+| On-time delivery | 93.23% of 96,470 eligible deliveries |
+| Average delivery duration | 12.56 days |
+| Average reviewed-order score | 4.1562 out of 5 |
 
-## Testing
+São Paulo led delivered revenue at R$5.77 million, and health and beauty led product categories at R$1.41 million. November 2017 was the highest-revenue month at R$1.15 million. Reviewed on-time orders averaged 4.29 out of 5, compared with 2.27 for reviewed late orders. The difference is observational. The [verification record](docs/verification.md) explains the reconciliation and the adjustment from the archived workbook.
+
+## Dashboard and deployment
+
+The [Power BI guide](powerbi/README.md) includes the import-ready TMDL semantic model, DAX, relationships, theme, four report pages and drill-through specifications. The project requires Power BI Desktop to assemble, render and validate the visual report. The [historical Excel screenshot](legacy/dashboard/screenshots/ecommerce_dashboard_full_preview.png) documents the original dashboard. Its totals predate this migration.
+
+The [Azure and Fabric guide](docs/azure-fabric.md) covers ADLS provisioning, identity, scheduled execution, PostgreSQL, consistent Parquet exports, Delta Lakehouse publication, and Power BI connectivity. The Azure storage template and Fabric notebook source are included.
+
+## Tests
 
 ```sh
 uv sync --locked
 uv run --locked ruff check .
 uv run --locked ruff format --check .
-uv run --locked pytest --cov=sql --cov-report=term-missing
+uv run --locked pytest -m 'not integration'
+docker compose run --rm -e OLIST_INTEGRATION=1 pipeline pytest -m integration -q
 ```
 
-GitHub Actions runs Ruff and a deterministic SQLite integration suite. The fixture checks the CLI, join grain, review and payment aggregation, delivery denominators, exports and recovery from invalid inputs. It does not depend on the Olist download.
+The integration fixture tests partial and repeated batches, distinct item, payment and review grain, freshness precedence, late-arriving parents, failure recovery after the Silver commit, historical backfills and KPI reconciliation. GitHub Actions also parses dbt, validates Compose and builds the pipeline image. See the [commands for dbt documentation and operations](docs/operations.md).
+
+## Engineering decisions and scope
+
+The historical dataset fits a full, indexed Gold rebuild. The pipeline only parses and merges new Silver batches, then publishes dbt-tested Gold atomically. Imports remain consistent until the next successful publish. The replay simulates arrival timing using the Olist snapshot. Source update history, deletions, and current production commerce events are outside the available dataset. Managing a large upstream change feed would require explicit event versions and an incremental Gold strategy.
+
+The [audit and implementation plan](docs/audit.md) records the baseline decisions. The [legacy folder](legacy/README.md) preserves the original exploration and Excel evidence. See [verified results and remaining steps](docs/verification.md) and [CV bullets](docs/cv.md).

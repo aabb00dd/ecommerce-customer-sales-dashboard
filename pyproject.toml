@@ -1,19 +1,30 @@
 [project]
-name = "ecommerce-customer-sales-dashboard"
-version = "1.0.0"
-description = "SQLite analytics pipeline for the Olist dataset"
+name = "olist-data-platform"
+version = "2.0.0"
+description = "Incremental Olist medallion pipeline and dimensional warehouse"
 requires-python = ">=3.12,<3.13"
-dependencies = ["pandas>=2.2,<4"]
+dependencies = [
+  "dbt-core>=1.10,<1.12",
+  "dbt-postgres>=1.9,<1.11",
+  "psycopg[binary]>=3.2,<4",
+  "pyarrow>=19,<25",
+  "pyspark>=4.0,<4.1",
+]
 
 [dependency-groups]
-notebook = ["jupyterlab>=4.5,<5", "matplotlib>=3.9,<4"]
-dev = ["pytest>=9,<10", "pytest-cov>=7,<8", "ruff==0.17.6"]
+dev = ["pytest>=8,<10", "ruff>=0.11,<1"]
+legacy = ["pandas>=2.2,<4", "jupyterlab>=4,<5", "matplotlib>=3.9,<4"]
 
-[tool.uv]
-package = false
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/olist_pipeline"]
 
 [tool.ruff.lint]
 select = ["E4", "E7", "E9", "F", "I", "UP"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["integration: uses Spark, PostgreSQL and dbt"]

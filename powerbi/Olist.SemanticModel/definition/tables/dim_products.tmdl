@@ -1,0 +1,20 @@
+table dim_products
+
+	column product_key
+		dataType: string
+		sourceColumn: product_key
+		summarizeBy: none
+
+	column product_category
+		dataType: string
+		sourceColumn: product_category
+		summarizeBy: none
+
+	partition dim_products = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(DbServer, DbName),
+				    Data = Source{[Schema=GoldSchema, Item="dim_products"]}[Data]
+				in
+				    Data

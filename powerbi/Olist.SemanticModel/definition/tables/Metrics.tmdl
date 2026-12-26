@@ -1,0 +1,141 @@
+table Metrics
+
+	measure 'All Orders' = COUNTROWS(fact_orders)
+		formatString: #,0
+
+	measure 'Delivered Orders' =
+			CALCULATE([All Orders], KEEPFILTERS(fact_orders[order_status] = "delivered"))
+		formatString: #,0
+
+	measure 'Delivered Orders With Items' =
+			CALCULATE([Delivered Orders], KEEPFILTERS(fact_orders[item_count] > 0))
+		formatString: #,0
+
+	measure 'Delivered Revenue' =
+			CALCULATE(SUM(fact_order_items[item_revenue]), KEEPFILTERS(fact_order_items[order_status] = "delivered"))
+		formatString: "R$" #,0.00
+
+	measure 'Average Order Value' = DIVIDE([Delivered Revenue], [Delivered Orders With Items])
+		formatString: "R$" #,0.00
+
+	measure 'Prior Year Revenue' = CALCULATE([Delivered Revenue], DATEADD(dim_date[date_day], -1, YEAR))
+		formatString: "R$" #,0.00
+
+	measure 'Revenue YoY' = DIVIDE([Delivered Revenue] - [Prior Year Revenue], [Prior Year Revenue])
+		formatString: 0.0%
+
+	measure 'Prior Month Revenue' = CALCULATE([Delivered Revenue], DATEADD(dim_date[date_day], -1, MONTH))
+		formatString: "R$" #,0.00
+
+	measure 'Revenue MoM' = DIVIDE([Delivered Revenue] - [Prior Month Revenue], [Prior Month Revenue])
+		formatString: 0.0%
+
+	measure 'Revenue 30 Day Daily Average' =
+			VAR EndDate = MAX(dim_date[date_day])
+			VAR WindowDays = DATESINPERIOD(dim_date[date_day], EndDate, -30, DAY)
+			RETURN DIVIDE(CALCULATE([Delivered Revenue], REMOVEFILTERS(dim_date), WindowDays), COUNTROWS(WindowDays))
+		formatString: "R$" #,0.00
+
+	measure 'Delivered Customers' =
+			CALCULATE(
+			    DISTINCTCOUNT(dim_customers[customer_unique_id]),
+			    KEEPFILTERS(fact_orders[order_status] = "delivered"),
+			    CROSSFILTER(fact_orders[customer_key], dim_customers[customer_key], BOTH)
+			)
+		formatString: #,0
+
+	measure 'Returning Customers' =
+			SUMX(VALUES(dim_customers[customer_unique_id]), IF([Delivered Orders] >= 2, 1, 0))
+		formatString: #,0
+
+	measure 'Repeat Purchase Rate' = DIVIDE([Returning Customers], [Delivered Customers])
+		formatString: 0.0%
+
+	measure 'Projected 12 Month Revenue per Customer' =
+			DIVIDE(12 * [Delivered Revenue], [Delivered Customers] * DISTINCTCOUNT(dim_date[year_month]))
+		formatString: "R$" #,0.00
+
+	measure 'Order Review Score' =
+			CALCULATE(AVERAGE(fact_orders[order_review_score]), KEEPFILTERS(fact_orders[order_status] = "delivered"))
+		formatString: 0.00
+
+	measure 'Delivered Review Responses' =
+			CALCULATE(COUNTROWS(fact_reviews), KEEPFILTERS(fact_reviews[order_status] = "delivered"))
+		formatString: #,0
+
+	measure 'Average Delivery Days' = AVERAGE(fact_orders[delivery_days])
+		formatString: 0.00
+
+	measure 'Average Promised Days' =
+			AVERAGEX(
+			    FILTER(fact_orders, NOT ISBLANK(fact_orders[delivered_on_time])),
+			    DATEDIFF(fact_orders[order_date], fact_orders[order_estimated_delivery_date], DAY)
+			)
+		formatString: 0.00
+
+	measure 'Comparable Actual Days' =
+			AVERAGEX(
+			    FILTER(fact_orders, NOT ISBLANK(fact_orders[delivered_on_time])),
+			    DATEDIFF(fact_orders[order_date], fact_orders[order_delivered_customer_date], DAY)
+			)
+		formatString: 0.00
+
+	measure 'Timeliness Eligible Orders' =
+			COUNTROWS(FILTER(fact_orders, NOT ISBLANK(fact_orders[delivered_on_time])))
+		formatString: #,0
+
+	measure 'On Time Orders' =
+			CALCULATE([All Orders], KEEPFILTERS(fact_orders[delivered_on_time] == TRUE()))
+		formatString: #,0
+
+	measure 'Late Orders' =
+			CALCULATE([All Orders], KEEPFILTERS(fact_orders[delivered_on_time] == FALSE()))
+		formatString: #,0
+
+	measure 'On Time Delivery Rate' = DIVIDE([On Time Orders], [Timeliness Eligible Orders])
+		formatString: 0.0%
+
+	measure 'Late Delivery Rate' = DIVIDE([Late Orders], [Timeliness Eligible Orders])
+		formatString: 0.0%
+
+	measure 'Delivered Items' =
+			CALCULATE(COUNTROWS(fact_order_items), KEEPFILTERS(fact_order_items[order_status] = "delivered"))
+		formatString: #,0
+
+	measure 'Average Item Price' =
+			CALCULATE(AVERAGE(fact_order_items[price]), KEEPFILTERS(fact_order_items[order_status] = "delivered"))
+		formatString: "R$" #,0.00
+
+	measure 'Item Cohort Review Score' =
+			CALCULATE([Order Review Score], KEEPFILTERS(TREATAS(VALUES(fact_order_items[order_id]), fact_orders[order_id])))
+		formatString: 0.00
+
+	measure 'Item Cohort On Time Rate' =
+			CALCULATE([On Time Delivery Rate], KEEPFILTERS(TREATAS(VALUES(fact_order_items[order_id]), fact_orders[order_id])))
+		formatString: 0.0%
+
+	measure 'Item Cohort Eligible Orders' =
+			CALCULATE([Timeliness Eligible Orders], KEEPFILTERS(TREATAS(VALUES(fact_order_items[order_id]), fact_orders[order_id])))
+		formatString: #,0
+
+	measure 'Item Cohort Low Scoring Orders' =
+			CALCULATE(
+			    [Delivered Orders],
+			    KEEPFILTERS(TREATAS(VALUES(fact_order_items[order_id]), fact_orders[order_id])),
+			    KEEPFILTERS(fact_orders[order_review_score] > 0 && fact_orders[order_review_score] <= 2)
+			)
+		formatString: #,0
+
+	measure 'Total Payment Value' = SUM(fact_payments[payment_value])
+		formatString: "R$" #,0.00
+
+	column Placeholder
+		dataType: string
+		isHidden
+		sourceColumn: Placeholder
+		summarizeBy: none
+
+	partition Metrics = m
+		mode: import
+		source =
+				#table(type table [Placeholder = text], {{"Metrics"}})

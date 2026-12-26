@@ -1,17 +1,24 @@
-name: Dashboard checks
+name: Olist platform checks
 
 on:
   push:
-    branches: [main]
   pull_request:
-    branches: [main]
 
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      POSTGRES_PASSWORD: ${{ github.run_id }}-fixture-only
+      POSTGRES_PORT: "55432"
+      OLIST_INTEGRATION: "1"
     steps:
       - uses: actions/checkout@v7
         with:
@@ -24,4 +31,11 @@ jobs:
       - run: uv sync --locked
       - run: uv run --locked ruff check .
       - run: uv run --locked ruff format --check .
-      - run: uv run --locked pytest --cov=sql --cov-report=term-missing
+      - run: uv run --locked pytest -m 'not integration'
+      - run: uv run --locked dbt parse --project-dir analytics --profiles-dir analytics
+      - run: docker compose config --quiet
+      - run: docker compose build pipeline
+      - run: docker compose up -d --wait postgres
+      - run: docker compose run --rm pipeline pytest -m integration -q
+      - if: always()
+        run: docker compose down -v

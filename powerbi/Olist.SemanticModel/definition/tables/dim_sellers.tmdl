@@ -1,0 +1,30 @@
+table dim_sellers
+
+	column seller_key
+		dataType: string
+		sourceColumn: seller_key
+		summarizeBy: none
+
+	column city
+		dataType: string
+		sourceColumn: city
+		summarizeBy: none
+
+	column state
+		dataType: string
+		sourceColumn: state
+		summarizeBy: none
+
+	column location_key
+		dataType: string
+		sourceColumn: location_key
+		summarizeBy: none
+
+	partition dim_sellers = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(DbServer, DbName),
+				    Data = Source{[Schema=GoldSchema, Item="dim_sellers"]}[Data]
+				in
+				    Data

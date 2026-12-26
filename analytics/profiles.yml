@@ -1,0 +1,14 @@
+olist:
+  target: build
+  outputs:
+    build:
+      type: postgres
+      host: "{{ env_var('PGHOST', 'localhost') }}"
+      port: "{{ env_var('PGPORT', '5432') | int }}"
+      user: "{{ env_var('PGUSER', 'olist') }}"
+      password: "{{ env_var('DBT_ENV_SECRET_PG_PASSWORD', '') }}"
+      dbname: "{{ env_var('PGDATABASE', 'olist') }}"
+      schema: "{{ env_var('OLIST_DBT_SCHEMA', 'gold_build') }}"
+      sslmode: "{{ env_var('PGSSLMODE', 'prefer') }}"
+      threads: 2
+      connect_timeout: 10

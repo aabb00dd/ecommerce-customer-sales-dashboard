@@ -1,0 +1,49 @@
+table dim_date
+	dataCategory: Time
+
+	column date_day
+		dataType: dateTime
+		sourceColumn: date_day
+		isKey
+		formatString: yyyy-MM-dd
+		summarizeBy: none
+
+	column year
+		dataType: int64
+		sourceColumn: year
+		summarizeBy: none
+
+	column quarter
+		dataType: int64
+		sourceColumn: quarter
+		summarizeBy: none
+
+	column month_number
+		dataType: int64
+		sourceColumn: month_number
+		summarizeBy: none
+
+	column year_month
+		dataType: string
+		sourceColumn: year_month
+		summarizeBy: none
+
+	column month_start
+		dataType: dateTime
+		sourceColumn: month_start
+		formatString: yyyy-MM-dd
+		summarizeBy: none
+
+	column weekday_number
+		dataType: int64
+		sourceColumn: weekday_number
+		summarizeBy: none
+
+	partition dim_date = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(DbServer, DbName),
+				    Data = Source{[Schema=GoldSchema, Item="dim_date"]}[Data]
+				in
+				    Data

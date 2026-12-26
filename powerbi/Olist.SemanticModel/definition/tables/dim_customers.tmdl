@@ -1,0 +1,25 @@
+table dim_customers
+
+	column customer_key
+		dataType: string
+		sourceColumn: customer_key
+		summarizeBy: none
+
+	column customer_unique_id
+		dataType: string
+		sourceColumn: customer_unique_id
+		summarizeBy: none
+
+	column customer_segment
+		dataType: string
+		sourceColumn: customer_segment
+		summarizeBy: none
+
+	partition dim_customers = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(DbServer, DbName),
+				    Data = Source{[Schema=GoldSchema, Item="dim_customers"]}[Data]
+				in
+				    Data

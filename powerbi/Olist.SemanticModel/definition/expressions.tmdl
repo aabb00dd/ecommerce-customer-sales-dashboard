@@ -1,0 +1,5 @@
+expression DbServer = "localhost:5432" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+
+expression DbName = "olist" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+
+expression GoldSchema = "gold" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
