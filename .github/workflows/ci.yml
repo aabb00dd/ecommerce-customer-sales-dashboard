@@ -37,5 +37,15 @@ jobs:
       - run: docker compose build pipeline
       - run: docker compose up -d --wait postgres
       - run: docker compose run --rm pipeline pytest -m integration -q
+      - run: docker compose --profile orchestration build airflow
+      - run: |
+          docker compose --profile orchestration run --rm --no-deps airflow sh -ec '
+            cli=/opt/airflow-venv/bin/airflow
+            "$cli" db migrate
+            "$cli" dags list --local -o json > /tmp/olist-dags.json
+            "$cli" dags list-import-errors --local -o json > /tmp/olist-errors.json
+            grep -Fq olist_daily /tmp/olist-dags.json
+            test "$(cat /tmp/olist-errors.json)" = "[]"
+          '
       - if: always()
-        run: docker compose down -v
+        run: docker compose --profile orchestration down -v

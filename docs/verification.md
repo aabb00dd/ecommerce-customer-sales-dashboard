@@ -10,6 +10,7 @@ Full-source verification used all nine CSVs downloaded from the original Olist K
 - The original export contains 110,197 distinct delivered item keys and 643 repeated item rows. The historical item sum was R$15,489,665.55. The corrected sum is R$69,891.80 lower. The count of delivered orders is 96,478 in both snapshots.
 - Silver recorded 279,669 duplicate geolocation observations and 31 out-of-bounds observations. All business transaction keys resolved in the final full dataset. Timing logic counted 89,936 orders on time out of 96,470 eligible deliveries.
 - The integration fixture passed with real Spark, PostgreSQL and dbt. It exercises duplicate payloads, invalid data, a late parent, concurrent-writer rejection, a simulated failure after Silver, retry, repeated-batch handling and stale backfill precedence.
+- The four pytest tests passed locally. GitHub Actions also built the main pipeline image, started PostgreSQL through Compose, and ran the integration fixture inside the image. Airflow 3.1.8 imported the daily DAG without errors.
 - dbt generated its HTML documentation and catalog. PostgreSQL columns matched the TMDL import fields. The Fabric Parquet exporter emitted ten tables whose row counts matched the release manifest.
 
 ## Remaining manual and environment steps

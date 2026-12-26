@@ -15,8 +15,9 @@ CMD ["python", "-m", "olist_pipeline.cli", "--help"]
 FROM pipeline AS orchestrator
 USER root
 ARG AIRFLOW_VERSION=3.1.8
-RUN uv venv /opt/airflow-venv \
-    && uv pip install --python /opt/airflow-venv/bin/python "apache-airflow==${AIRFLOW_VERSION}" \
+RUN install -d -o olist -g olist /home/olist/airflow \
+    && uv venv /opt/airflow-venv \
+    && UV_NO_CACHE=1 uv pip install --python /opt/airflow-venv/bin/python "apache-airflow==${AIRFLOW_VERSION}" \
        --constraint "https://raw.githubusercontent.com/apache/airflow/constraints-${AIRFLOW_VERSION}/constraints-3.12.txt"
 ENV AIRFLOW_HOME=/home/olist/airflow AIRFLOW__CORE__DAGS_FOLDER=/app/airflow/dags \
     AIRFLOW__CORE__LOAD_EXAMPLES=false
