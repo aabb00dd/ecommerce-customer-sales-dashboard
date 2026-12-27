@@ -52,7 +52,7 @@ São Paulo led delivered revenue at R$5.77 million, and health and beauty led pr
 
 ## Dashboard and deployment
 
-The [Power BI guide](powerbi/README.md) includes the import-ready TMDL semantic model, DAX, relationships, theme, four report pages and drill-through specifications. The project requires Power BI Desktop to assemble, render and validate the visual report. The [historical Excel screenshot](legacy/dashboard/screenshots/ecommerce_dashboard_full_preview.png) documents the original dashboard. Its totals predate this migration.
+The [Power BI project](powerbi/Olist.pbip) includes four main pages, synchronized date and state slicers, and hidden product and seller drill-through pages. The report uses the PostgreSQL Gold model and the existing DAX measures. The [Power BI guide](powerbi/README.md) covers the report, local connection settings, and how to add the new pages to an existing Desktop project. The [verification record](powerbi/validation/README.md) contains the nine KPI checks and the Desktop interactions still to verify. [Screenshot status](powerbi/screenshots/README.md)
 
 The [Azure and Fabric guide](docs/azure-fabric.md) covers ADLS provisioning, identity, scheduled execution, PostgreSQL, consistent Parquet exports, Delta Lakehouse publication, and Power BI connectivity. The Azure storage template and Fabric notebook source are included.
 

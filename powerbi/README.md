@@ -1,32 +1,47 @@
-# Olist Power BI report build
+# Olist Power BI report
 
-The version-controlled [TMDL semantic model](Olist.SemanticModel/definition) includes nine imported tables, 14 active dimension-to-fact relationships and the [DAX measures](Olist.SemanticModel/definition/tables/Metrics.tmdl). The [theme](olist-theme.json) and specifications below define four report pages and two drill-through pages. The PostgreSQL source columns and known KPI checkpoints were verified against published Gold. Opening the model in Power BI Desktop, rendering visuals and saving a report definition require Power BI Desktop on Windows.
+Open [Olist.pbip](Olist.pbip) in Power BI Desktop on Windows. The project includes four main report pages and two hidden detail pages in enhanced PBIR, a TMDL semantic model, and the Olist theme. The first three pages in this checkout are standalone implementations based on the repository's report specification. The separately authored Desktop report could not be transferred because its archives exceeded the workspace upload limit. The adoption command below can combine the new pages with that report while retaining its existing visuals, connections and semantic model.
 
-## Open the model and connect
+## Connect and refresh
 
-1. Publish a local Gold batch. Install current Power BI Desktop on Windows. Under **File → Options and settings → Options → Preview features**, enable Power BI project save and TMDL semantic model storage if your Desktop version still lists them as previews. Restart Desktop after a change.
-2. Start a blank report and save it as a Power BI Project named `Olist.pbip` into a separate working directory. Close Desktop. In the generated `Olist.SemanticModel` folder, keep the generated project metadata. Replace its `definition` directory with this repository's `Olist.SemanticModel/definition` and copy in `definition.pbism`. If Desktop generated `model.bim`, remove that file from this new project folder to select TMDL. Retain the report folder created by Desktop.
-3. Reopen `Olist.pbip`. Edit the `DbServer`, `DbName` and `GoldSchema` parameters under **Transform data → Edit parameters**. Defaults point to `localhost:5432`, database `olist` and schema `gold`. When PostgreSQL runs on another machine, supply a reachable hostname and use the read-only role from the [operations guide](../docs/operations.md). Sign in through **Data source settings**. Keep credentials in Desktop's credential store.
-4. Refresh. Under **Table tools**, mark `dim_date` as a date table using `date_day`. Sort `year_month` by `month_start`. Leave active relationships as many-to-one with single dimension-to-fact filter direction. Disable Auto date/time for the file.
-5. Under **View → Themes → Browse for themes**, import `olist-theme.json`. Set the default date slicer to a continuous observed interval. Use selection-based visual titles and descriptive alt text. Publish the project only after the smoke checks below.
+1. Publish the full Olist Gold release using the [repository instructions](../README.md). Open the project in a current Windows Power BI Desktop release that supports PBIP and enhanced PBIR.
+2. In **Transform data → Edit parameters**, set `DbServer` to the server and port for your PostgreSQL instance. Use `localhost:5433` for the supplied local setup or `localhost:5432` for default Compose. Set `DbName` to `olist` and `GoldSchema` to `gold`, or supply your deployment's values.
+3. In **Data source settings**, authenticate with the read-only PostgreSQL reporting role. Save credentials in Desktop's credential store. Refresh the model.
+4. Verify `dim_date` is marked as a date table using `date_day`. Select **View → Sync slicers** to inspect the two visible groups. On the full snapshot, clear both slicers and run [full-snapshot.dax](validation/full-snapshot.dax) in **DAX query view** to compare against the [verification record](validation/README.md).
 
-Use `dim_date[date_day]` and `dim_location[state]` as synced slicers on the four main pages. Date denotes order purchase date. The Power BI model leaves the facts independent. On product and seller visuals, cohort DAX passes distinct order IDs to the order fact. One order can contribute to multiple categories or sellers, so cohort counts across those rows overlap. Customer segment is computed over the available historical snapshot, while returning-customer measures use the selected period.
+The report links to its local semantic model through the PBIR `byPath` reference. The model imports nine Gold tables and uses a separate measures table. Its 14 active, single-direction relationships connect date, customer and location dimensions to the four facts. Products and sellers filter item rows. The cohort measures then pass distinct order IDs to the order fact for satisfaction and delivery calculations.
 
-## Report pages
+## Pages and interactions
 
-| Page | Build in Desktop |
+| Page | What it shows |
 |---|---|
-| **Executive Overview** | Cards for **Delivered Revenue**, **All Orders**, **Delivered Orders**, **Average Order Value**, **Revenue YoY** and **Revenue MoM**. Use `dim_date[year_month]` on a line chart for current and prior-year revenue. Use a second date chart for **Revenue 30 Day Daily Average**. Pair **All Orders** with `fact_orders[order_status]` on a bar chart. Add a visual subtitle that shows which metrics cover delivered orders. |
-| **Customer Analytics** | Cards for **Delivered Customers**, **Returning Customers**, **Repeat Purchase Rate**, **Order Review Score**, and **Projected 12 Month Revenue per Customer**. Bar chart for customer segment versus **Delivered Customers**. Column chart for `fact_reviews[review_score]` versus **Delivered Review Responses**. State bar chart for **Delivered Customers** with city drill-down. Add a state/city map only where the tenant permits location geocoding. Use city, state and country together or Latitude/Longitude from the location dimension. |
-| **Logistics and Delivery** | Cards for **Average Delivery Days**, **On Time Delivery Rate**, **Late Delivery Rate** and **Timeliness Eligible Orders**. Clustered columns by month for **Comparable Actual Days** and **Average Promised Days**. Use a regional matrix with **On Time Delivery Rate** and eligible count. Use a seller matrix with **Item Cohort On Time Rate** and **Item Cohort Eligible Orders**. Plot **Order Review Score** by `fact_orders[delivered_on_time]`, filter blanks, and label the categories in the title or visual captions. The comparison is observational. |
-| **Product and Seller Performance** | Ranked product-category bar chart for **Delivered Revenue**. Add products by `product_key` and sellers by `seller_key` to separate sortable tables, with revenue, **Delivered Items**, **Average Item Price**, **Item Cohort Review Score** and **Item Cohort Low Scoring Orders**. Treat scores at most 2 as a complaint proxy. Use visible Top N settings and retain sort by revenue. |
+| Executive Overview | Delivered revenue, all orders, delivered orders, average order value, a monthly revenue trend, month-over-month and year-over-year growth, and order status. Selecting a status filters the all-orders card. |
+| Customer Analytics | Delivered and returning customers, repeat purchase rate, order satisfaction, a response-score histogram, historical customer segments, geographic distribution and an annualized revenue estimate. |
+| Logistics and Delivery | Average delivery duration, on-time and late rates, eligible orders, comparable promised and actual delivery days, seller and regional delivery metrics, and review scores by delivery timing. |
+| Product and Seller Performance | Top 10 categories and Top 20 products and sellers, ranked by delivered revenue. The tables include line-item counts, average item price, and distinct-order review measures. |
+| Seller Detail and Product Detail | Hidden drill-through pages with delivered revenue, items, average item price, cohort review score, and the selected seller's or product's monthly revenue and delivered item lines. |
 
-Add one hidden **Seller detail** page with `dim_sellers[seller_key]` in the drill-through well, and one hidden **Product detail** page with `dim_products[product_key]`. Turn on **Keep all filters**, add a Back button, and show **Delivered Revenue**, **Delivered Items**, **Average Item Price**, **Item Cohort Review Score**, a monthly trend and item details. Include a text summary of the selected entity and use the tab-order pane to place slicers, cards, charts and Back in reading order. Configure interactions through **Edit interactions** so a status bar filters status-compatible visuals only. Use labels and values alongside color.
+Use the **Order date** Between slicer and the **Customer state** dropdown on any main page. Clear them to restore the full snapshot for the main KPIs. For growth comparisons, use complete months in the January–July 2018 comparison window. The projected 12-month revenue card uses August 2017 through July 2018 before additional slicer filters. It annualizes observed revenue per customer, so short or partial selections can change its interpretation. Revenue includes freight. Low-scoring orders have an average review score of two or below.
 
-The 12-month estimate divides historical delivered revenue by delivered customers and the number of selected calendar months, then multiplies by 12. It assumes the observed rate continues, excludes margin and discounting, and is sensitive to partial months and short histories. Set the report's default end date to the latest complete month for that visual. For period growth, use contiguous date selections and compare equivalent completed periods. The order review KPI averages responses within each order and then averages reviewed orders. The score histogram counts responses at review grain.
+On Product and Seller Performance, select a category to narrow both tables. Right-click a product or seller ID and choose **Drill through** to the corresponding detail page. The detail page keeps the current filters. Use the Back button to return. In Desktop edit mode, use Ctrl+click for the Back action.
 
-## Acceptance checks
+## Add the pages to an existing Desktop project
 
-With the full unfiltered Olist snapshot, expect R$15,419,773.75 in delivered revenue, 99,441 total orders, 96,478 delivered orders, R$159.83 average order value and 93.23% on-time delivery among 96,470 eligible orders. A category or seller can appear in multiple orders, and the same order can appear in more than one category. Confirm drill-through and Back behavior, and confirm the date and state slicers propagate to all four pages. Use a product drill-through to check that its revenue matches the item fact and its satisfaction score matches its distinct-order cohort.
+Close Desktop and point the adoption command at the local project containing the three existing pages. Select a new output directory outside that project. The command copies the native report metadata and semantic model, keeps the existing visual queries, adds the three new pages, and places or reuses the synchronized slicers.
 
-For Fabric, publish the Lakehouse through its SQL analytics endpoint. In Power Query, replace the PostgreSQL source in each partition with an imported `Sql.Database` connection and the corresponding Lakehouse tables. Reuse the same DAX and relationship definitions, refresh after the Fabric notebook completes, and rerun the model checks before sharing.
+```powershell
+python powerbi/adopt_report_pages.py "C:\Reports\Existing\Olist.pbip" --output "C:\Reports\Combined"
+```
+
+Open the new copy and review the adjusted positions. Any mixed-measure visual that requires a choice about its default date period is reported by the command. Confirm Desktop interactions and capture the four main pages in [screenshots](screenshots/README.md).
+
+## Verification
+
+Run the offline checks from the repository root. The optional schema check reads Microsoft's published JSON schemas.
+
+```sh
+uv run --locked python powerbi/validation/check_pbir.py powerbi/Olist.pbip --schemas
+uv run --locked python powerbi/validation/reconcile_export.py data/lake/exports/<release-id>
+```
+
+The [verification record](validation/README.md) contains the numeric results and distinguishes data and PBIR checks from tests requiring Desktop. The report can also use Fabric Gold by replacing the PostgreSQL import source in Power Query with the Fabric SQL analytics endpoint. [Azure and Fabric guide](../docs/azure-fabric.md)

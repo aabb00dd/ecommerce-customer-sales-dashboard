@@ -1,0 +1,12 @@
+EVALUATE
+ROW(
+    "Revenue", [Delivered Revenue],
+    "Total Orders", [All Orders],
+    "Delivered Orders", [Delivered Orders],
+    "AOV", [Average Order Value],
+    "On Time Rate", [On Time Delivery Rate],
+    "Eligible Orders", [Timeliness Eligible Orders],
+    "Delivered Items", [Delivered Items],
+    "Average Delivery Days", [Average Delivery Days],
+    "Average Review Score", [Order Review Score]
+)
