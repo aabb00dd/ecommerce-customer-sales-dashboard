@@ -1,12 +1,22 @@
 # Olist Power BI report
 
-Open [Olist.pbip](Olist.pbip) in Power BI Desktop on Windows. The project includes four main report pages and two hidden detail pages in enhanced PBIR, a TMDL semantic model, and the Olist theme. The first three pages in this checkout are standalone implementations based on the repository's report specification. The separately authored Desktop report could not be transferred because its archives exceeded the workspace upload limit. The adoption command below can combine the new pages with that report while retaining its existing visuals, connections and semantic model.
+The Olist report covers executive performance, customers, logistics, and product and seller rankings. Four main pages and two hidden drill-through pages are stored as enhanced PBIR alongside the TMDL semantic model and the Olist theme. The repository owner reviewed the report in Windows Power BI Desktop and approved the design. [Open the Power BI project](Olist.pbip)
+
+## Screenshots
+
+| Executive Overview | Customer Analytics |
+|---|---|
+| ![Executive Overview showing delivered revenue and growth](screenshots/executive-overview.png) | ![Customer Analytics showing retention, review scores, and delivery geography](screenshots/customer-analytics.png) |
+| **Logistics and Delivery** | **Product and Seller Performance** |
+| ![Logistics and Delivery showing timeliness and delivery performance](screenshots/logistics-and-delivery.png) | ![Product and Seller Performance showing category rankings and product and seller review scores](screenshots/product-seller-performance.png) |
+
+These are captures from the approved report in Windows Power BI Desktop. [Full-size screenshots](screenshots/README.md)
 
 ## Connect and refresh
 
 1. Publish the full Olist Gold release using the [repository instructions](../README.md). Open the project in a current Windows Power BI Desktop release that supports PBIP and enhanced PBIR.
 2. In **Transform data → Edit parameters**, set `DbServer` to the server and port for your PostgreSQL instance. Use `localhost:5433` for the supplied local setup or `localhost:5432` for default Compose. Set `DbName` to `olist` and `GoldSchema` to `gold`, or supply your deployment's values.
-3. In **Data source settings**, authenticate with the read-only PostgreSQL reporting role. Save credentials in Desktop's credential store. Refresh the model.
+3. In **Data source settings**, authenticate with a [read-only PostgreSQL reporting role](../docs/operations.md#read-only-reporting-role). Save credentials in Desktop's credential store. Refresh the model.
 4. Verify `dim_date` is marked as a date table using `date_day`. Select **View → Sync slicers** to inspect the two visible groups. On the full snapshot, clear both slicers and run [full-snapshot.dax](validation/full-snapshot.dax) in **DAX query view** to compare against the [verification record](validation/README.md).
 
 The report links to its local semantic model through the PBIR `byPath` reference. The model imports nine Gold tables and uses a separate measures table. Its 14 active, single-direction relationships connect date, customer and location dimensions to the four facts. Products and sellers filter item rows. The cohort measures then pass distinct order IDs to the order fact for satisfaction and delivery calculations.
@@ -25,23 +35,18 @@ Use the **Order date** Between slicer and the **Customer state** dropdown on any
 
 On Product and Seller Performance, select a category to narrow both tables. Right-click a product or seller ID and choose **Drill through** to the corresponding detail page. The detail page keeps the current filters. Use the Back button to return. In Desktop edit mode, use Ctrl+click for the Back action.
 
-## Add the pages to an existing Desktop project
+## Business results
 
-Close Desktop and point the adoption command at the local project containing the three existing pages. Select a new output directory outside that project. The command copies the native report metadata and semantic model, keeps the existing visual queries, adds the three new pages, and places or reuses the synchronized slicers.
-
-```powershell
-python powerbi/adopt_report_pages.py "C:\Reports\Existing\Olist.pbip" --output "C:\Reports\Combined"
-```
-
-Open the new copy and review the adjusted positions. Any mixed-measure visual that requires a choice about its default date period is reported by the command. Confirm Desktop interactions and capture the four main pages in [screenshots](screenshots/README.md).
+The full Gold snapshot records R$15,419,773.75 in delivered revenue across 96,478 delivered orders. Average order value was R$159.83, and 93.23% of eligible deliveries arrived on time. São Paulo led delivered revenue at R$5.77 million. Health and beauty led categories at R$1.41 million. [Full KPI reconciliation](validation/README.md)
 
 ## Verification
 
-Run the offline checks from the repository root. The optional schema check reads Microsoft's published JSON schemas.
+Run the checks from the repository root. The schema check reads Microsoft's published JSON schemas. Publish the full Olist Gold release first, and point both data checks to its Parquet export folder.
 
 ```sh
 uv run --locked python powerbi/validation/check_pbir.py powerbi/Olist.pbip --schemas
-uv run --locked python powerbi/validation/reconcile_export.py data/lake/exports/<release-id>
+uv run --locked python powerbi/validation/reconcile_export.py "$OLIST_GOLD_EXPORT_DIR"
+uv run --locked python powerbi/validation/check_gold_interactions.py "$OLIST_GOLD_EXPORT_DIR"
 ```
 
-The [verification record](validation/README.md) contains the numeric results and distinguishes data and PBIR checks from tests requiring Desktop. The report can also use Fabric Gold by replacing the PostgreSQL import source in Power Query with the Fabric SQL analytics endpoint. [Azure and Fabric guide](../docs/azure-fabric.md)
+The data checks use the Parquet release produced by [the Gold exporter](../docs/azure-fabric.md#lakehouse-synchronization). The verification record separates the owner’s visual approval, the direct PBIR and Gold checks, and the tests that require the loaded Desktop model. The report can also use Fabric Gold through its SQL analytics endpoint. [Verification results](validation/README.md) · [Azure and Fabric guide](../docs/azure-fabric.md)

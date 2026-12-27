@@ -2,7 +2,7 @@
 
 An end-to-end analytics platform for the Brazilian Olist marketplace. It answers how sales change over time, where customers return, which deliveries miss their estimate, and how product and seller performance relates to customer satisfaction.
 
-The local stack uses Python, PySpark, Parquet, PostgreSQL, dbt, Airflow and Docker Compose. GitHub Actions checks code, warehouse models and the pipeline with deterministic fixtures. Power BI semantic and report build materials use the same Gold data contracts. Azure Storage and Microsoft Fabric are optional deployment targets.
+The local stack uses Python, PySpark, Parquet, PostgreSQL, dbt, Airflow and Docker Compose. GitHub Actions checks the code, warehouse models, ingestion pipeline and Power BI report definitions. Azure Storage and Microsoft Fabric are optional deployment targets.
 
 ```mermaid
 flowchart LR
@@ -50,9 +50,17 @@ For a new replay, follow the [incremental and Airflow instructions](docs/operati
 
 São Paulo led delivered revenue at R$5.77 million, and health and beauty led product categories at R$1.41 million. November 2017 was the highest-revenue month at R$1.15 million. Reviewed on-time orders averaged 4.29 out of 5, compared with 2.27 for reviewed late orders. The difference is observational. The [verification record](docs/verification.md) explains the reconciliation and the adjustment from the archived workbook.
 
-## Dashboard and deployment
+## Power BI report
 
-The [Power BI project](powerbi/Olist.pbip) includes four main pages, synchronized date and state slicers, and hidden product and seller drill-through pages. The report uses the PostgreSQL Gold model and the existing DAX measures. The [Power BI guide](powerbi/README.md) covers the report, local connection settings, and how to add the new pages to an existing Desktop project. The [verification record](powerbi/validation/README.md) contains the nine KPI checks and the Desktop interactions still to verify. [Screenshot status](powerbi/screenshots/README.md)
+Explore executive results, customer behavior, delivery performance, and product and seller rankings in four report pages. Synchronized date and customer-state slicers scope the analysis. Product and seller drill-through pages show individual delivered items, monthly revenue, and distinct-order review measures.
+
+The version-controlled PBIP uses enhanced PBIR pages and a TMDL semantic model over PostgreSQL Gold. The repository owner opened the project in Windows Power BI Desktop and approved the design. All nine benchmark KPIs matched an independent Gold check. The validation record lists the live interaction and DAX checks that still need to be run. [Power BI project](powerbi/Olist.pbip) · [Connect and reproduce](powerbi/README.md) · [Validation results](powerbi/validation/README.md)
+
+![Executive Overview in Power BI Desktop showing delivered revenue, order counts, and monthly sales growth](powerbi/screenshots/executive-overview.png)
+
+[Customer Analytics](powerbi/screenshots/customer-analytics.png) · [Logistics and Delivery](powerbi/screenshots/logistics-and-delivery.png) · [Product and Seller Performance](powerbi/screenshots/product-seller-performance.png)
+
+## Azure and Fabric deployment
 
 The [Azure and Fabric guide](docs/azure-fabric.md) covers ADLS provisioning, identity, scheduled execution, PostgreSQL, consistent Parquet exports, Delta Lakehouse publication, and Power BI connectivity. The Azure storage template and Fabric notebook source are included.
 

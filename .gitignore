@@ -14,7 +14,10 @@ data/validation/
 analytics/target/
 analytics/logs/
 .env
+.env.*
+!.env.example
 *.pbix
+*.abf
 .pbi/
 .airflow/
 data/.dbt/
