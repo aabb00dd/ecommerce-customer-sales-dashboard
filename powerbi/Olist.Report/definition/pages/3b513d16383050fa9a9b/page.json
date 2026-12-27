@@ -1,0 +1,116 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.0.0/schema.json",
+  "name": "3b513d16383050fa9a9b",
+  "displayName": "Logistics and Delivery",
+  "displayOption": "FitToPage",
+  "height": 900,
+  "width": 1600,
+  "objects": {
+    "background": [
+      {
+        "properties": {
+          "color": {
+            "solid": {
+              "color": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'#F5F7FA'"
+                  }
+                }
+              }
+            }
+          },
+          "transparency": {
+            "expr": {
+              "Literal": {
+                "Value": "0D"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "visualInteractions": [
+    {
+      "source": "fae2cba3550559258c06",
+      "target": "cad2f22e1fb850299d51",
+      "type": "DataFilter"
+    },
+    {
+      "source": "fae2cba3550559258c06",
+      "target": "032ce4867e05560cbd85",
+      "type": "DataFilter"
+    },
+    {
+      "source": "fae2cba3550559258c06",
+      "target": "dee9b589e9db55e0aca9",
+      "type": "DataFilter"
+    },
+    {
+      "source": "fae2cba3550559258c06",
+      "target": "e915582110fe5a298a4a",
+      "type": "DataFilter"
+    },
+    {
+      "source": "fae2cba3550559258c06",
+      "target": "f61c4edffdc1572ab794",
+      "type": "DataFilter"
+    },
+    {
+      "source": "fae2cba3550559258c06",
+      "target": "d57d0eb2e85751a084be",
+      "type": "DataFilter"
+    },
+    {
+      "source": "fae2cba3550559258c06",
+      "target": "08a730c6798b541bb563",
+      "type": "DataFilter"
+    },
+    {
+      "source": "fae2cba3550559258c06",
+      "target": "3d38d166b23e5e8b8c94",
+      "type": "DataFilter"
+    },
+    {
+      "source": "eeddc8a571ea519c9a33",
+      "target": "cad2f22e1fb850299d51",
+      "type": "DataFilter"
+    },
+    {
+      "source": "eeddc8a571ea519c9a33",
+      "target": "032ce4867e05560cbd85",
+      "type": "DataFilter"
+    },
+    {
+      "source": "eeddc8a571ea519c9a33",
+      "target": "dee9b589e9db55e0aca9",
+      "type": "DataFilter"
+    },
+    {
+      "source": "eeddc8a571ea519c9a33",
+      "target": "e915582110fe5a298a4a",
+      "type": "DataFilter"
+    },
+    {
+      "source": "eeddc8a571ea519c9a33",
+      "target": "f61c4edffdc1572ab794",
+      "type": "DataFilter"
+    },
+    {
+      "source": "eeddc8a571ea519c9a33",
+      "target": "d57d0eb2e85751a084be",
+      "type": "DataFilter"
+    },
+    {
+      "source": "eeddc8a571ea519c9a33",
+      "target": "08a730c6798b541bb563",
+      "type": "DataFilter"
+    },
+    {
+      "source": "eeddc8a571ea519c9a33",
+      "target": "3d38d166b23e5e8b8c94",
+      "type": "DataFilter"
+    }
+  ]
+}

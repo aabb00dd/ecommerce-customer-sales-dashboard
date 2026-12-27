@@ -15,6 +15,6 @@ Full-source verification used all nine CSVs downloaded from the original Olist K
 
 ## Remaining manual and environment steps
 
-- Assemble and render the four main Power BI pages and two drill-through pages in Power BI Desktop on Windows. The semantic model, DAX, theme and build specification are version controlled. Validate Desktop refresh, visual interactions and accessibility there.
+- The Power BI project is version controlled, and its design received a Windows desktop review. See the [report verification record](../powerbi/validation/README.md) for checks completed on the report and checks that require the loaded Desktop model.
 - Deploy Azure and Fabric with an authorized Azure subscription, storage identity and Fabric workspace capacity. The checked-in storage template and Fabric notebook cover deployment and release consumption. Cloud-side credentials, scheduling and report refresh were not available during verification.
 - Integrate the optional alert webhook and Power BI gateway with your organization's credentials and service configuration.

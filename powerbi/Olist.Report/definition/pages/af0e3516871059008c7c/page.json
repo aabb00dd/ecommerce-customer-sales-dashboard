@@ -1,0 +1,116 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.0.0/schema.json",
+  "name": "af0e3516871059008c7c",
+  "displayName": "Customer Analytics",
+  "displayOption": "FitToPage",
+  "height": 900,
+  "width": 1600,
+  "objects": {
+    "background": [
+      {
+        "properties": {
+          "color": {
+            "solid": {
+              "color": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'#F5F7FA'"
+                  }
+                }
+              }
+            }
+          },
+          "transparency": {
+            "expr": {
+              "Literal": {
+                "Value": "0D"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "visualInteractions": [
+    {
+      "source": "77c3e9c0661658e89311",
+      "target": "6eeeacff126950d09632",
+      "type": "DataFilter"
+    },
+    {
+      "source": "77c3e9c0661658e89311",
+      "target": "406516960d875986987c",
+      "type": "DataFilter"
+    },
+    {
+      "source": "77c3e9c0661658e89311",
+      "target": "5a789fa3223e591c894f",
+      "type": "DataFilter"
+    },
+    {
+      "source": "77c3e9c0661658e89311",
+      "target": "19f9bffe793e528ca489",
+      "type": "DataFilter"
+    },
+    {
+      "source": "77c3e9c0661658e89311",
+      "target": "c8864ff495395667954b",
+      "type": "DataFilter"
+    },
+    {
+      "source": "77c3e9c0661658e89311",
+      "target": "59591b3c9ef150b2af69",
+      "type": "DataFilter"
+    },
+    {
+      "source": "77c3e9c0661658e89311",
+      "target": "4c9aa4f1bad15345a99a",
+      "type": "DataFilter"
+    },
+    {
+      "source": "77c3e9c0661658e89311",
+      "target": "e87d2f7e887b5c389060",
+      "type": "DataFilter"
+    },
+    {
+      "source": "a219f67b4ee357658783",
+      "target": "6eeeacff126950d09632",
+      "type": "DataFilter"
+    },
+    {
+      "source": "a219f67b4ee357658783",
+      "target": "406516960d875986987c",
+      "type": "DataFilter"
+    },
+    {
+      "source": "a219f67b4ee357658783",
+      "target": "5a789fa3223e591c894f",
+      "type": "DataFilter"
+    },
+    {
+      "source": "a219f67b4ee357658783",
+      "target": "19f9bffe793e528ca489",
+      "type": "DataFilter"
+    },
+    {
+      "source": "a219f67b4ee357658783",
+      "target": "c8864ff495395667954b",
+      "type": "DataFilter"
+    },
+    {
+      "source": "a219f67b4ee357658783",
+      "target": "59591b3c9ef150b2af69",
+      "type": "DataFilter"
+    },
+    {
+      "source": "a219f67b4ee357658783",
+      "target": "4c9aa4f1bad15345a99a",
+      "type": "DataFilter"
+    },
+    {
+      "source": "a219f67b4ee357658783",
+      "target": "e87d2f7e887b5c389060",
+      "type": "DataFilter"
+    }
+  ]
+}
