@@ -13,6 +13,7 @@ param vmAdminUsername string = 'olistadmin'
 param vmSize string = 'Standard_B2s'
 @allowed(['Standard_B1ms', 'Standard_B2s'])
 param postgresSku string = 'Standard_B1ms'
+param managedPostgres bool = true
 
 var prefix = 'olist-${runId}'
 var suffix = uniqueString(subscription().id, resourceGroup().name)
@@ -86,7 +87,7 @@ resource workerSubnet 'Microsoft.Network/virtualNetworks/subnets@2024-05-01' = {
   }
 }
 
-resource dbSubnet 'Microsoft.Network/virtualNetworks/subnets@2024-05-01' = {
+resource dbSubnet 'Microsoft.Network/virtualNetworks/subnets@2024-05-01' = if (managedPostgres) {
   parent: network
   name: 'postgres'
   properties: {
@@ -104,13 +105,13 @@ resource dbSubnet 'Microsoft.Network/virtualNetworks/subnets@2024-05-01' = {
   dependsOn: [workerSubnet]
 }
 
-resource dbZone 'Microsoft.Network/privateDnsZones@2024-06-01' = {
+resource dbZone 'Microsoft.Network/privateDnsZones@2024-06-01' = if (managedPostgres) {
   name: dbZoneName
   location: 'global'
   tags: tags
 }
 
-resource dbZoneLink 'Microsoft.Network/privateDnsZones/virtualNetworkLinks@2024-06-01' = {
+resource dbZoneLink 'Microsoft.Network/privateDnsZones/virtualNetworkLinks@2024-06-01' = if (managedPostgres) {
   parent: dbZone
   name: '${prefix}-net'
   location: 'global'
@@ -123,7 +124,7 @@ resource dbZoneLink 'Microsoft.Network/privateDnsZones/virtualNetworkLinks@2024-
   dependsOn: [dbSubnet]
 }
 
-resource database 'Microsoft.DBforPostgreSQL/flexibleServers@2024-08-01' = {
+resource database 'Microsoft.DBforPostgreSQL/flexibleServers@2024-08-01' = if (managedPostgres) {
   name: 'olist-${suffix}'
   location: location
   tags: tags
@@ -158,7 +159,7 @@ resource database 'Microsoft.DBforPostgreSQL/flexibleServers@2024-08-01' = {
   dependsOn: [dbZoneLink]
 }
 
-module databaseAdmin 'postgres-admin.bicep' = {
+module databaseAdmin 'postgres-admin.bicep' = if (managedPostgres) {
   name: '${prefix}-postgres-admin'
   params: {
     serverName: database.name
@@ -167,7 +168,7 @@ module databaseAdmin 'postgres-admin.bicep' = {
   }
 }
 
-resource olistDatabase 'Microsoft.DBforPostgreSQL/flexibleServers/databases@2024-08-01' = {
+resource olistDatabase 'Microsoft.DBforPostgreSQL/flexibleServers/databases@2024-08-01' = if (managedPostgres) {
   parent: database
   name: 'olist'
   properties: {
@@ -262,7 +263,7 @@ resource worker 'Microsoft.Compute/virtualMachines@2024-07-01' = {
 
 output vmName string = worker.name
 output storageName string = 'olist${suffix}'
-output postgresHost string = database.properties.fullyQualifiedDomainName
-output postgresDatabase string = olistDatabase.name
+output postgresHost string = managedPostgres ? database!.properties.fullyQualifiedDomainName : 'olist-postgres'
+output postgresDatabase string = 'olist'
 output workerClientId string = workerIdentity.properties.clientId
 output workerLogin string = workerIdentity.name

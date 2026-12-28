@@ -41,9 +41,13 @@ check_subscription() {
 preflight() {
     local estimate_file=${1:-/dev/null}
     check_subscription
-    if [[ "$mode" == full ]]; then
+    if [[ "$mode" == full || "$mode" == vm ]]; then
+        local pricing_args=()
+        if [[ "$mode" == vm ]]; then
+            pricing_args+=(--postgres-on-vm)
+        fi
         python3 "$root/infra/azure/estimate.py" --location "$location" --vm-size "$vm_size" \
-            --postgres-sku "$postgres_sku" | tee "$estimate_file"
+            --postgres-sku "$postgres_sku" "${pricing_args[@]}" | tee "$estimate_file"
         local family usage
         family=$(az vm list-skus --subscription "$subscription" --location "$location" \
             --resource-type virtualMachines --size "$vm_size" --all -o json \
@@ -61,6 +65,8 @@ preflight() {
             echo "Two unused regional and $family cores are required in $location." >&2
             return 1
         }
+    fi
+    if [[ "$mode" == full ]]; then
         local pg_skus
         pg_skus=$(az postgres flexible-server list-skus --subscription "$subscription" --location "$location" -o json)
         jq -e --arg sku "$postgres_sku" 'any(.[]; any(.supportedServerEditions[]?; any(.supportedServerSkus[]?; .name == $sku)))' \
@@ -70,8 +76,8 @@ preflight() {
         }
     elif [[ "$mode" == storage ]]; then
         python3 "$root/infra/azure/estimate.py" --location "$location" --storage-only | tee "$estimate_file"
-    else
-        echo 'Use preflight full or preflight storage.' >&2
+    elif [[ "$mode" != vm ]]; then
+        echo 'Use preflight full, preflight vm, or preflight storage.' >&2
         return 2
     fi
 }
@@ -175,6 +181,13 @@ wait_for_storage_role() {
 }
 
 run_full() {
+    local managed_postgres=true
+    if [[ "$action" == run-vm ]]; then
+        managed_postgres=false
+        mode=vm
+    else
+        mode=full
+    fi
     local revision=${OLIST_REVISION:-$(git -C "$root" rev-parse HEAD)}
     [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
     local public_code_url="https://codeload.github.com/aabb00dd/ecommerce-customer-sales-dashboard/tar.gz/$revision"
@@ -182,12 +195,12 @@ run_full() {
         echo 'Push the selected revision to the public repository first.' >&2
         exit 1
     }
-    mode=full
     prepare
     ssh-keygen -q -t ed25519 -N '' -f "$out/private/deployment-key"
     local parameters
     parameters=(
         "runId=$run_id" "location=$location" "vmSize=$vm_size" "postgresSku=$postgres_sku"
+        "managedPostgres=$managed_postgres"
         "operatorPrincipalId=$OLIST_OPERATOR_OBJECT_ID"
         "operatorPrincipalType=${OLIST_OPERATOR_PRINCIPAL_TYPE:-User}"
         "sshPublicKey=$(cat "$out/private/deployment-key.pub")"
@@ -286,8 +299,8 @@ run_storage() {
 
 case "$action" in
     preflight) preflight ;;
-    run) run_full ;;
+    run|run-vm) run_full ;;
     storage-only) run_storage ;;
     cleanup) cleanup ;;
-    *) echo 'Usage: demo.sh preflight [full|storage] | run | storage-only | cleanup' >&2; exit 2 ;;
+    *) echo 'Usage: demo.sh preflight [full|vm|storage] | run | run-vm | storage-only | cleanup' >&2; exit 2 ;;
 esac

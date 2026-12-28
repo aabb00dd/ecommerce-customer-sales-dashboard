@@ -10,7 +10,8 @@ pg_database=${4:?PostgreSQL database}
 client_id=${5:?managed identity client ID}
 pg_user=${6:?managed identity login}
 [[ "$revision" =~ ^[0-9a-f]{40}$ && "$storage" =~ ^[a-z0-9]{3,24}$ ]]
-[[ "$pg_host" =~ ^[a-z0-9-]+\.postgres\.database\.azure\.com$ && "$pg_database" == olist ]]
+[[ "$pg_database" == olist ]]
+[[ "$pg_host" == olist-postgres || "$pg_host" =~ ^[a-z0-9-]+\.postgres\.database\.azure\.com$ ]]
 [[ "$client_id" =~ ^[a-f0-9-]{36}$ && "$pg_user" =~ ^olist-[a-z0-9]+-worker$ ]]
 
 workspace=/var/lib/olist-demo
@@ -33,6 +34,7 @@ on_exit() {
     fi
 }
 trap on_exit EXIT
+trap 'printf "Worker command failed at line %s (status %s)\n" "$LINENO" "$?" >&2' ERR
 
 date -u +%FT%TZ > "$evidence/started-utc.txt"
 cd "$workspace"
@@ -49,6 +51,23 @@ if ! command -v azcopy >/dev/null; then
     install -m 755 azcopy_linux_amd64_*/azcopy /usr/local/bin/azcopy
 fi
 azcopy --version > "$evidence/azcopy-version.txt"
+
+# The VM fallback keeps PostgreSQL on a dedicated Docker network with no published port.
+# The container and fresh password disappear with the VM at the end of the run.
+network_args=()
+pg_sslmode=verify-full
+vm_postgres_password=
+if [[ "$pg_host" == olist-postgres ]]; then
+    pg_user=olist
+    pg_sslmode=disable
+    vm_postgres_password=$(openssl rand -hex 32)
+    docker network create olist-demo > "$evidence/postgres-bootstrap.log" 2>&1
+    POSTGRES_PASSWORD="$vm_postgres_password" docker run --detach --name "$pg_host" \
+        --network olist-demo -e "POSTGRES_USER=$pg_user" -e "POSTGRES_DB=$pg_database" \
+        -e POSTGRES_PASSWORD -e POSTGRES_INITDB_ARGS=--auth-host=scram-sha-256 postgres:16-bookworm \
+        >> "$evidence/postgres-bootstrap.log" 2>&1
+    network_args=(--network olist-demo)
+fi
 
 # The commit and original source bytes are fixed for the duration of a run.
 curl -fsSL --retry 3 \
@@ -81,17 +100,19 @@ azcopy copy 'data/raw/*' "$blob/olist/raw/olist" --recursive=true --overwrite=fa
     > "$evidence/raw-upload.log" 2>&1
 docker build --target pipeline -t olist-pipeline:demo . > "$evidence/image-build.log" 2>&1
 
-# Azure Entra PostgreSQL tokens are short-lived. Keep them out of args, disk and logs.
+# Refresh the Entra token for each managed-database invocation.
 run_pipeline() {
-    local postgres_token
-    postgres_token=$(curl -fsS --noproxy '*' -G -H 'Metadata: true' \
-        --data-urlencode 'api-version=2018-02-01' \
-        --data-urlencode 'resource=https://ossrdbms-aad.database.windows.net' \
-        --data-urlencode "client_id=$client_id" \
-        'http://169.254.169.254/metadata/identity/oauth2/token' | jq -er .access_token)
-    PGPASSWORD="$postgres_token" docker run --rm \
+    local postgres_auth=$vm_postgres_password
+    if [[ -z "$postgres_auth" ]]; then
+        postgres_auth=$(curl -fsS --noproxy '*' -G -H 'Metadata: true' \
+            --data-urlencode 'api-version=2018-02-01' \
+            --data-urlencode 'resource=https://ossrdbms-aad.database.windows.net' \
+            --data-urlencode "client_id=$client_id" \
+            'http://169.254.169.254/metadata/identity/oauth2/token' | jq -er .access_token)
+    fi
+    PGPASSWORD="$postgres_auth" docker run --rm "${network_args[@]}" \
         -e PGPASSWORD -e "PGHOST=$pg_host" -e "PGDATABASE=$pg_database" -e "PGUSER=$pg_user" \
-        -e PGSSLMODE=verify-full -e PGSSLROOTCERT=/etc/ssl/certs/ca-certificates.crt \
+        -e "PGSSLMODE=$pg_sslmode" -e PGSSLROOTCERT=/etc/ssl/certs/ca-certificates.crt \
         -e SPARK_DRIVER_MEMORY=2g -e DBT_LOG_PATH=/app/data/dbt \
         -v "$PWD/data:/app/data" olist-pipeline:demo "$@"
 }

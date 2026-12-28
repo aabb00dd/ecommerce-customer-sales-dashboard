@@ -68,7 +68,12 @@ def prices(region: str, meter: tuple[str, str]) -> Decimal:
 
 
 def estimate(
-    region: str, vm_size: str, postgres_sku: str, *, storage_only: bool
+    region: str,
+    vm_size: str,
+    postgres_sku: str,
+    *,
+    storage_only: bool,
+    postgres_on_vm: bool,
 ) -> dict:
     hours = Decimal(4)
     month_fraction = hours / 730
@@ -97,13 +102,17 @@ def estimate(
             **METERS,
         }
     )
+    if postgres_on_vm:
+        meters.pop("postgres")
+        meters.pop("postgres_storage")
     rates = {name: prices(region, spec) for name, spec in meters.items()}
     charges = {name: rates[name] * quantities[name] for name in rates}
     allowance = Decimal("1.50")
     return {
         "region": region,
         "profile": "storage-only" if storage_only else vm_size,
-        "postgres_sku": None if storage_only else postgres_sku,
+        "postgres_sku": None if storage_only or postgres_on_vm else postgres_sku,
+        "postgres_on_vm": postgres_on_vm,
         "planned_hours": int(hours),
         "currency": "USD",
         "unit_rates": rates,
@@ -131,7 +140,9 @@ def main() -> None:
             "Standard_D2_v4",
         ],
     )
-    parser.add_argument("--storage-only", action="store_true")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--storage-only", action="store_true")
+    modes.add_argument("--postgres-on-vm", action="store_true")
     parser.add_argument(
         "--postgres-sku",
         default="Standard_B1ms",
@@ -147,6 +158,7 @@ def main() -> None:
                 args.vm_size,
                 args.postgres_sku,
                 storage_only=args.storage_only,
+                postgres_on_vm=args.postgres_on_vm,
             ),
             indent=2,
             default=str,
