@@ -12,6 +12,8 @@ subscription=${OLIST_SUBSCRIPTION_ID:?Set OLIST_SUBSCRIPTION_ID to the Azure for
 run_id=${OLIST_RUN_ID:-}
 vm_size=${OLIST_VM_SIZE:-Standard_B2s}
 postgres_sku=${OLIST_POSTGRES_SKU:-Standard_B1ms}
+planned_hours=${OLIST_DEMO_HOURS:-4}
+max_estimate=${OLIST_MAX_ESTIMATED_USD:-15}
 [[ "$location" =~ ^[a-z0-9]+$ && "$subscription" =~ ^[a-fA-F0-9-]{36}$ ]]
 
 if [[ "$action" != preflight || -n "$run_id" ]]; then
@@ -47,7 +49,7 @@ preflight() {
             pricing_args+=(--postgres-on-vm)
         fi
         python3 "$root/infra/azure/estimate.py" --location "$location" --vm-size "$vm_size" \
-            --postgres-sku "$postgres_sku" "${pricing_args[@]}" | tee "$estimate_file"
+            --postgres-sku "$postgres_sku" --hours "$planned_hours" "${pricing_args[@]}" | tee "$estimate_file"
         local family usage
         family=$(az vm list-skus --subscription "$subscription" --location "$location" \
             --resource-type virtualMachines --size "$vm_size" --all -o json \
@@ -75,7 +77,7 @@ preflight() {
             return 1
         }
     elif [[ "$mode" == storage ]]; then
-        python3 "$root/infra/azure/estimate.py" --location "$location" --storage-only | tee "$estimate_file"
+        python3 "$root/infra/azure/estimate.py" --location "$location" --storage-only --hours "$planned_hours" | tee "$estimate_file"
     elif [[ "$mode" != vm ]]; then
         echo 'Use preflight full, preflight vm, or preflight storage.' >&2
         return 2
@@ -126,8 +128,8 @@ prepare() {
     preflight "$out/evidence/retail-estimate.json" | tee "$out/private/preflight.log"
     local total
     total=$(jq -r '.planning_total' "$out/evidence/retail-estimate.json")
-    jq -en --arg total "$total" '$total|tonumber <= 15' >/dev/null || {
-        echo 'Estimated Azure cost exceeds US$15. Stop and seek approval.' >&2
+    jq -en --arg total "$total" --arg cap "$max_estimate" '($total|tonumber) <= ($cap|tonumber)' >/dev/null || {
+        echo "Estimated Azure cost exceeds the selected US\$$max_estimate limit." >&2
         exit 1
     }
     [[ $(az group exists --subscription "$subscription" --name "$group" -o tsv) == false ]] || {
@@ -218,36 +220,27 @@ run_full() {
         jq -r '[.vmName.value,.storageName.value,.postgresHost.value,.postgresDatabase.value,.workerClientId.value,.workerLogin.value] | @tsv' \
             "$out/private/outputs.json"
     )
-    wait_for_storage_role "$storage" olist-evidence
-    timeout 90m "${OLIST_AZ_BIN:-az}" vm run-command invoke --subscription "$subscription" \
+    # The worker verifies its own ADLS writes. The controller reads the concise
+    # receipt through ARM, so it only needs management-plane connectivity.
+    timeout 70m "${OLIST_AZ_BIN:-az}" vm run-command invoke --subscription "$subscription" \
         --resource-group "$group" --name "$vm" --command-id RunShellScript \
         --scripts "@$root/infra/azure/run-worker.sh" \
         --parameters "$revision" "$storage" "$host" "$database" "$client" "$login" \
-        -o json > "$out/private/run-command.json" || true
-    local file
-    for file in worker-status.txt started-utc.txt release-manifest.json revision.txt pipeline-checks.jsonl \
-        kpi-reconciliation.json postgres-run-history.json postgres-server-version.txt adls-transfers.txt; do
-        az storage blob download --subscription "$subscription" --auth-mode login --account-name "$storage" \
-            --container-name olist-evidence --name "$file" --file "$out/evidence/$file" --output none || true
-    done
-    if ! grep -q 'OLIST_DEMO_SUCCEEDED' "$out/private/run-command.json"; then
-        install -d -m 700 "$out/private/worker"
-        az storage blob download-batch --subscription "$subscription" --auth-mode login --account-name "$storage" \
-            --source olist-evidence --destination "$out/private/worker" --output none || true
-        echo 'The worker did not report success. Private diagnostics were collected before cleanup.' >&2
+        -o json > "$out/private/run-command.json"
+    jq -r '.value[].message // empty' "$out/private/run-command.json" \
+        | sed -n 's/^OLIST_DEMO_SUMMARY //p' > "$out/private/worker-summary.json"
+    if ! jq -es --arg revision "$revision" '
+        length == 1 and (.[0] | .revision == $revision
+            and .reconciliation.differences == {}
+            and (.release.tables | length) == 10
+            and .adls.manifest_matches and (.adls.file_names | length) == 11
+            and (.dbt | length) == 2 and all(.dbt[]; .error == 0 and .pass == .total)
+            and .postgres_history.attempts.skipped == 1)
+    ' "$out/private/worker-summary.json" >/dev/null; then
+        echo 'The worker did not report a valid verification receipt.' >&2
         return 1
     fi
-    grep -Eq 'exit=0$' "$out/evidence/worker-status.txt"
-    jq -e '.differences == {}' "$out/evidence/kpi-reconciliation.json" >/dev/null
-    local release count
-    release=$(jq -er '.release' "$out/evidence/release-manifest.json")
-    count=$(blob_list "$storage" olist-gold "exports/$release/")
-    [[ "$count" == 11 ]]
-    az storage blob download --subscription "$subscription" --auth-mode login --account-name "$storage" \
-        --container-name olist-gold --name "exports/$release/_READY.json" --file "$out/private/remote-manifest.json" --output none
-    cmp "$out/private/remote-manifest.json" "$out/evidence/release-manifest.json"
-    jq -n --argjson count "$count" '{gold_files_including_manifest:$count,verified:true}' \
-        > "$out/evidence/adls-inventory.json"
+    jq . "$out/private/worker-summary.json" > "$out/evidence/worker-summary.json"
     echo 'Azure execution, dbt, replay, KPI reconciliation and Gold upload verified.'
 }
 

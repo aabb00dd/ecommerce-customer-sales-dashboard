@@ -74,8 +74,9 @@ def estimate(
     *,
     storage_only: bool,
     postgres_on_vm: bool,
+    planned_hours: int,
 ) -> dict:
-    hours = Decimal(4)
+    hours = Decimal(planned_hours)
     month_fraction = hours / 730
     quantities = {
         "vm": hours,
@@ -148,6 +149,9 @@ def main() -> None:
         default="Standard_B1ms",
         choices=["Standard_B1ms", "Standard_B2s"],
     )
+    parser.add_argument(
+        "--hours", type=int, default=4, choices=range(1, 25), metavar="1–24"
+    )
     args = parser.parse_args()
     if not args.location.isalnum():
         parser.error("Use an Azure region name such as eastus")
@@ -159,6 +163,7 @@ def main() -> None:
                 args.postgres_sku,
                 storage_only=args.storage_only,
                 postgres_on_vm=args.postgres_on_vm,
+                planned_hours=args.hours,
             ),
             indent=2,
             default=str,

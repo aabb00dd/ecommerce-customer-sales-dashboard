@@ -171,7 +171,37 @@ for layer in raw bronze silver gold; do
         print layer ": " $0
     }' "$evidence/$layer-upload.log"
 done > "$evidence/adls-transfers.txt"
-azcopy list "$blob/olist-gold/exports/$release_id" --output-type=json > "$evidence/gold-inventory.json"
-printf '%s\n' "$release_id" > "$evidence/release-id.txt"
+remote_release="$blob/olist-gold/exports/$release_id"
+azcopy list "$remote_release" --machine-readable --output-type=json > "$evidence/gold-inventory.json"
+jq -s '
+    map(select(.MessageType == "ListObject") | .MessageContent | fromjson | .Path | split("/")[-1])
+    | sort
+' "$evidence/gold-inventory.json" > "$evidence/gold-files.json"
+jq -e --slurpfile names "$evidence/gold-files.json" '
+    (((.tables | keys | map(. + ".parquet")) + ["_READY.json"]) | sort) == $names[0]
+' "$evidence/release-manifest.json" >/dev/null
+azcopy copy "$remote_release/_READY.json" "$workspace/uploaded-ready.json" --output-level=quiet
+cmp "$workspace/uploaded-ready.json" "$evidence/release-manifest.json"
 azcopy copy "$evidence/*" "$blob/olist-evidence" --recursive=true --overwrite=true --output-level=quiet
-echo "OLIST_DEMO_SUCCEEDED $release_id"
+
+# Run Command only retains 4 KiB of output. Return a compact, allowlisted receipt.
+receipt=$(jq -cn \
+    --arg revision "$revision" \
+    --arg started "$(cat "$evidence/started-utc.txt")" \
+    --arg completed "$(date -u +%FT%TZ)" \
+    --argjson version "$(cat "$evidence/postgres-server-version.txt")" \
+    --slurpfile release "$evidence/release-manifest.json" \
+    --slurpfile files "$evidence/gold-files.json" \
+    --slurpfile checks "$evidence/pipeline-checks.jsonl" \
+    --slurpfile reconcile "$evidence/kpi-reconciliation.json" \
+    --slurpfile history "$evidence/postgres-run-history.json" \
+    --rawfile transfers "$evidence/adls-transfers.txt" '
+    {
+        $revision, started_utc:$started, completed_utc:$completed, postgres_version:$version,
+        release:$release[0], reconciliation:$reconcile[0], postgres_history:$history[0],
+        dbt:[$checks[] | .dbt.stats // empty],
+        adls:{file_names:$files[0],manifest_matches:true,transfer_totals:($transfers|split("\n")|map(select(length>0)))}
+    }'
+)
+[[ ${#receipt} -lt 3500 ]]
+printf 'OLIST_DEMO_SUMMARY %s\n' "$receipt"
