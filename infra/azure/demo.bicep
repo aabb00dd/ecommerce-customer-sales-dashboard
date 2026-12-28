@@ -9,7 +9,7 @@ param operatorPrincipalId string
 param operatorPrincipalType string = 'User'
 param sshPublicKey string
 param vmAdminUsername string = 'olistadmin'
-@allowed(['Standard_B2s', 'Standard_B2als_v2', 'Standard_B2as_v2', 'Standard_B2s_v2', 'Standard_D2as_v5'])
+@allowed(['Standard_B2s', 'Standard_B2als_v2', 'Standard_B2as_v2', 'Standard_B2s_v2', 'Standard_D2as_v5', 'Standard_D2as_v4', 'Standard_D2s_v4', 'Standard_D2_v4'])
 param vmSize string = 'Standard_B2s'
 
 var prefix = 'olist-${runId}'

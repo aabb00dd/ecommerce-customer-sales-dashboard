@@ -42,12 +42,21 @@ preflight() {
     check_subscription
     if [[ "$mode" == full ]]; then
         python3 "$root/infra/azure/estimate.py" --location "$location" --vm-size "$vm_size" | tee "$estimate_file"
-        local sku
-        sku=$(az vm list-skus --subscription "$subscription" --location "$location" \
-            --resource-type virtualMachines --size "$vm_size" --all \
-            --query "[?name=='$vm_size' && length(restrictions)==\`0\`].name | [0]" -o tsv)
-        [[ "$sku" == "$vm_size" ]] || {
-            echo "The subscription does not show unrestricted $vm_size availability in $location." >&2
+        local family usage
+        family=$(az vm list-skus --subscription "$subscription" --location "$location" \
+            --resource-type virtualMachines --size "$vm_size" --all -o json \
+            | jq -r --arg sku "$vm_size" '[.[] | select(.name == $sku and (any(.restrictions[]?; .type == "Location") | not))][0].family // empty')
+        [[ -n "$family" ]] || {
+            echo "The subscription does not show non-zonal $vm_size availability in $location." >&2
+            return 1
+        }
+        usage=$(az vm list-usage --subscription "$subscription" --location "$location" -o json)
+        jq -e --arg family "$family" '
+            def available($name):
+                any(.[]; .name.value == $name and ((.limit | tonumber) - (.currentValue | tonumber)) >= 2);
+            available("cores") and available($family)
+        ' <<< "$usage" >/dev/null || {
+            echo "Two unused regional and $family cores are required in $location." >&2
             return 1
         }
         local pg_skus

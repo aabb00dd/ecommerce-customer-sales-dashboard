@@ -121,6 +121,9 @@ def main() -> None:
             "Standard_B2as_v2",
             "Standard_B2s_v2",
             "Standard_D2as_v5",
+            "Standard_D2as_v4",
+            "Standard_D2s_v4",
+            "Standard_D2_v4",
         ],
     )
     parser.add_argument("--storage-only", action="store_true")
