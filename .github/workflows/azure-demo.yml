@@ -40,7 +40,7 @@ permissions:
 
 jobs:
   demo:
-    if: inputs.credits_verified
+    if: inputs.credits_verified && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: azure-demo
     timeout-minutes: 160
@@ -48,7 +48,6 @@ jobs:
       OLIST_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
       OLIST_OPERATOR_OBJECT_ID: ${{ vars.AZURE_OPERATOR_OBJECT_ID }}
       OLIST_OPERATOR_PRINCIPAL_TYPE: ServicePrincipal
-      OLIST_BUDGET_EMAIL: ${{ secrets.AZURE_BUDGET_EMAIL }}
       OLIST_LOCATION: ${{ inputs.location }}
       OLIST_VM_SIZE: ${{ inputs.vm_size }}
       OLIST_CREDITS_VERIFIED: 'yes'
@@ -58,17 +57,19 @@ jobs:
       OLIST_REVISION: ${{ github.sha }}
       OLIST_DATABASE_PROFILE: ${{ inputs.database_profile }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Sign in with workload identity
         id: azure
-        uses: azure/login@v2
+        uses: azure/login@514eba5804f0f7e4d1ff10eb33856fe14bc5f3f2 # v2.3.2
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
       - name: Price, deploy, execute and reconcile
+        env:
+          OLIST_BUDGET_EMAIL: ${{ secrets.AZURE_BUDGET_EMAIL }}
         run: |
           case "$OLIST_DATABASE_PROFILE" in
             vm) bash infra/azure/demo.sh run-vm ;;
@@ -80,7 +81,7 @@ jobs:
         run: bash infra/azure/demo.sh cleanup
       - name: Save verification evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: olist-azure-evidence-${{ github.run_id }}-${{ github.run_attempt }}
           path: cloud-output/${{ env.OLIST_RUN_ID }}/evidence/

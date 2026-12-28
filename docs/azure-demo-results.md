@@ -18,7 +18,7 @@ AzCopy reported zero failed transfers across nine source CSV files, 12 Bronze fi
 
 ## Security and cost
 
-Azure verified the VM's user-assigned managed identity, an inbound deny rule, and container-scoped Blob Data Contributor access. Gen2 storage required HTTPS and TLS 1.2, with anonymous access and shared keys disabled. The student spending limit stayed enabled. The resource-group budget used actual-spend thresholds of 50%, 80%, and 100% of 10 billing-currency units. [VM](cloud-evidence/final-run/vm-instance.json) · [Network](cloud-evidence/final-run/network-ingress.json) · [Storage configuration](cloud-evidence/final-run/storage-security.json) · [Storage roles](cloud-evidence/final-run/storage-roles.json) · [Budget](cloud-evidence/final-run/budget-arm.json)
+Azure verified the VM's user-assigned managed identity, an inbound deny rule, and container-scoped Blob Data Contributor access. Gen2 storage required HTTPS with TLS 1.2 or newer and disabled anonymous access and shared keys. The student spending limit stayed enabled. The resource-group budget used actual-spend thresholds of 50%, 80%, and 100% of 10 billing-currency units. [VM](cloud-evidence/final-run/vm-instance.json) · [Network](cloud-evidence/final-run/network-ingress.json) · [Storage configuration](cloud-evidence/final-run/storage-security.json) · [Storage roles](cloud-evidence/final-run/storage-roles.json) · [Budget](cloud-evidence/final-run/budget-arm.json)
 
 The two-hour Spain Central VM estimate was **US$1.73**, including the US$1.50 allowance. After cleanup, Azure Cost Management still reported **SEK 0.29** in pre-tax charges across the demo groups. At the time of the query, Azure had posted no cost record for the final run. [Retail estimate](cloud-evidence/final-run/retail-estimate.json) · [Billing query](cloud-evidence/final-run/billed-cost-summary.json)
 
@@ -26,7 +26,7 @@ The controller initiated cleanup after verification. Azure confirmed deletion on
 
 ## Scope and limitations
 
-Both Flexible Server sizes returned regional allocation errors in Spain Central. The VM profile uses PostgreSQL 16 on a private Docker network. Microsoft Fabric returned `UserNotLicensed`, so Fabric execution was skipped. The manual GitHub Actions workflow includes OIDC configuration for future runs. The live Azure deployment used Azure CLI authentication. The workspace could not capture Azure Portal screenshots. The evidence files contain Azure API results and run receipts with account identifiers removed. [Earlier attempts and teardown checks](cloud-evidence/initial-attempts.json) · [Manual workflow](../.github/workflows/azure-demo.yml)
+Both Flexible Server sizes returned regional allocation errors in Spain Central. The verified Azure run used PostgreSQL 16 on the VM's Docker network and Azure CLI authentication. The separate storage-only profile and the manual GitHub Actions OIDC workflow were unverified end to end. Microsoft Fabric returned `UserNotLicensed`, so Fabric execution was skipped. The workspace could not capture Azure Portal screenshots. The evidence files contain Azure API results and run receipts with account identifiers removed. [Earlier attempts and teardown checks](cloud-evidence/initial-attempts.json) · [Manual workflow](../.github/workflows/azure-demo.yml)
 
 ## CV
 

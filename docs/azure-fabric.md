@@ -39,7 +39,7 @@ The four-hour Spain Central estimate for a D2s v4 VM and B1ms Flexible Server wa
 
 At four hours, the Spain Central B2s managed profile was estimated at US$2.30. The two-hour VM profile was estimated at US$1.73, including US$0.23 in core resource charges and a US$1.50 allowance. The estimates use the Azure Retail Prices API and exclude trial and free credits. Confirm current rates and your credit balance with the preflight and portal. Longer runtimes and egress can increase charges. The resource-group budget sends actual-spend alerts at 50%, 80%, and 100% of 10 billing-currency units. Azure budgets report spending and can lag. [Azure Retail Prices API](https://learn.microsoft.com/en-us/rest/api/cost-management/retail-prices/azure-retail-prices) · [Azure budget behavior](https://learn.microsoft.com/en-us/azure/cost-management-billing/costs/tutorial-acm-create-budgets)
 
-A VM can build the repository's existing image from its exact public Git revision and run it without an image registry or a permanent service. Container Apps Jobs can cost less when their consumption grant, an accessible registry image, and suitable networking are available. The subscription's Container Apps provider was unregistered during the demo. The VM demo uses Standard LRS storage, a small non-HA PostgreSQL server, and no paid log workspace. The VM's public IPv4 provides outbound access for dependencies. Its network security group denies inbound connections. PostgreSQL uses a delegated private subnet, private DNS, TLS hostname verification, and short-lived Microsoft Entra tokens. The worker identity has Blob Data Contributor at the demo-container scopes. The operator gets read access to Gold and evidence in the VM mode. ADLS exposes an HTTPS endpoint with Entra authorization and disables anonymous and shared-key access.
+A VM can build the repository's existing image from its exact public Git revision and run it without an image registry or a permanent service. Container Apps Jobs can cost less when their consumption grant, an accessible registry image, and suitable networking are available. The subscription's Container Apps provider was unregistered during the demo. The VM demo uses Standard LRS storage and has no paid log workspace. The VM's public IPv4 provides outbound access for dependencies, and its network security group denies inbound connections. The VM profile uses PostgreSQL on a dedicated Docker network with SCRAM authentication and no published database port. The optional managed profile configures a single PostgreSQL Flexible Server with a delegated private subnet, private DNS, TLS hostname verification, and short-lived Microsoft Entra tokens. The worker identity has Blob Data Contributor at the demo-container scopes. The operator gets read access to Gold and evidence in the VM mode. ADLS exposes an HTTPS endpoint with Entra authorization and disables anonymous and shared-key access.
 
 ## Run the Azure demo
 
@@ -55,7 +55,7 @@ export OLIST_OPERATOR_OBJECT_ID="$(az ad signed-in-user show --query id -o tsv)"
 export OLIST_BUDGET_EMAIL="$(az account show --query user.name -o tsv)"
 export OLIST_LOCATION=spaincentral OLIST_VM_SIZE=Standard_D2s_v4
 export OLIST_DEMO_HOURS=2 OLIST_MAX_ESTIMATED_USD=1.80
-export OLIST_RUN_ID="olist$(date -u +%y%m%d%H%M)"
+export OLIST_RUN_ID="olist$(python3 -c 'import secrets; print(secrets.token_hex(4))')"
 bash infra/azure/demo.sh preflight vm
 # Review the estimate and check that the portal balance covers it.
 export OLIST_CREDITS_VERIFIED=yes
@@ -87,11 +87,11 @@ bash infra/azure/demo.sh preflight storage
 bash infra/azure/demo.sh storage-only
 ```
 
-This mode validates a real Bicep deployment, Entra-based uploads, Bronze/Silver listings and the Gold release inventory. The input data and dbt results come from the local pipeline. The storage account is deleted after evidence is saved.
+This mode checks the Bicep deployment, Entra-based uploads, Bronze/Silver listings and the Gold release inventory. The input data and dbt results come from the local pipeline. The storage account is deleted after evidence is saved. The live demonstration verified these stages with the VM profile.
 
 ## On-demand CI deployment
 
-The [manual Azure workflow](../.github/workflows/azure-demo.yml) can run the same demo when the repository owner configures workload identity. In GitHub, create an `azure-demo` environment and restrict its deployment branches. In Microsoft Entra, add a federated credential with issuer `https://token.actions.githubusercontent.com`, audience `api://AzureADTokenExchange`, and subject `repo:aabb00dd/ecommerce-customer-sales-dashboard:environment:azure-demo`.
+The [manual Azure workflow](../.github/workflows/azure-demo.yml) accepts dispatches from `main` when the repository owner configures workload identity. In GitHub, create an `azure-demo` environment and restrict its deployment branches to `main` before granting the credential. In Microsoft Entra, add a federated credential with issuer `https://token.actions.githubusercontent.com`, audience `api://AzureADTokenExchange`, and subject `repo:aabb00dd/ecommerce-customer-sales-dashboard:environment:azure-demo`.
 
 Set the environment variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, and `AZURE_OPERATOR_OBJECT_ID` in GitHub. The operator ID is the enterprise application service-principal object ID. Store the notification address as `AZURE_BUDGET_EMAIL` in environment secrets. Grant the identity its deployment, budget, and scoped Blob role-assignment permissions in the demo subscription. Use a short-lived grant and revoke it after the demonstration. Select the VM or managed database profile and dispatch the workflow after verifying the regional estimate and credit. It uploads verification summaries and runs a guarded cleanup step even if execution fails.
 
