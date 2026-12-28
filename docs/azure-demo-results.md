@@ -4,7 +4,7 @@ The deployment used a temporary resource group in Spain Central, a Standard D2s 
 
 ## Pipeline and data verification
 
-The VM ran the existing Docker, PySpark and dbt pipeline against PostgreSQL 16.16 in 7 minutes and 33 seconds. The initial batch and a 100-payment replay both published. Repeating the replay returned `skipped`. Each dbt build passed 73 data tests and built 11 tables, with zero warnings and errors. The source-to-target reconciliation found zero differences, and all 14 reconciliation metrics and ten table counts also matched the existing local Gold release. [Worker receipt](cloud-evidence/final-run/worker-summary.json) · [Local Gold comparison](cloud-evidence/final-run/local-gold-check.json)
+The VM ran the existing Docker, PySpark and dbt pipeline against PostgreSQL 16.16 in 7 minutes and 33 seconds. The initial batch and a 100-payment replay both published. Repeating the replay returned `skipped`. Each dbt build passed 73 data tests and built 11 tables, with zero warnings and errors. The source-to-target reconciliation found zero differences, and all 14 reconciliation metrics and ten table counts also matched the existing local Gold release. [Azure activity log](cloud-evidence/final-run/activity-log.json) · [Worker receipt](cloud-evidence/final-run/worker-summary.json) · [Local Gold comparison](cloud-evidence/final-run/local-gold-check.json)
 
 | Delivered result | Verified value |
 |---|---:|
@@ -20,7 +20,9 @@ AzCopy reported zero failed transfers across nine source CSV files, 12 Bronze fi
 
 Azure verified the VM's user-assigned managed identity, an inbound deny rule, and container-scoped Blob Data Contributor access. Gen2 storage required HTTPS and TLS 1.2, with anonymous access and shared keys disabled. The student spending limit stayed enabled. The resource-group budget used actual-spend thresholds of 50%, 80%, and 100% of 10 billing-currency units. [VM](cloud-evidence/final-run/vm-instance.json) · [Network](cloud-evidence/final-run/network-ingress.json) · [Storage configuration](cloud-evidence/final-run/storage-security.json) · [Storage roles](cloud-evidence/final-run/storage-roles.json) · [Budget](cloud-evidence/final-run/budget-arm.json)
 
-The two-hour Spain Central VM estimate was **US$1.73**, including the US$1.50 allowance. Azure Cost Management reported **SEK 0.29** in pre-tax charges across the earlier demo groups when queried before the final run. Azure billing may post the final run's charges later. [Retail estimate](cloud-evidence/final-run/retail-estimate.json) · [Earlier charges](cloud-evidence/earlier-billed-cost.json)
+The two-hour Spain Central VM estimate was **US$1.73**, including the US$1.50 allowance. After cleanup, Azure Cost Management still reported **SEK 0.29** in pre-tax charges across the demo groups. At the time of the query, Azure had posted no cost record for the final run. [Retail estimate](cloud-evidence/final-run/retail-estimate.json) · [Billing query](cloud-evidence/final-run/billed-cost-summary.json)
+
+The controller initiated cleanup after verification. Azure confirmed deletion on 28 December 2026 at 21:05:51 UTC. The final checks returned zero demo resource groups and zero tagged resources, and confirmed the Azure for Students spending limit was still on. [Cleanup verification](cloud-evidence/final-run/cleanup-verification.json) · [Subscription status](cloud-evidence/final-run/student-subscription.json)
 
 ## Scope and limitations
 

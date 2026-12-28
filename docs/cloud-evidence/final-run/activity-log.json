@@ -1,0 +1,27 @@
+[
+  {
+    "operation": "Microsoft.Resources/subscriptions/resourcegroups/delete",
+    "status": "Accepted",
+    "time": "2026-12-28T21:02:46.6777524Z"
+  },
+  {
+    "operation": "Microsoft.Resources/subscriptions/resourcegroups/delete",
+    "status": "Started",
+    "time": "2026-12-28T21:02:46.4746271Z"
+  },
+  {
+    "operation": "Microsoft.Compute/virtualMachines/runCommand/action",
+    "status": "Succeeded",
+    "time": "2026-12-28T21:02:26.4239838Z"
+  },
+  {
+    "operation": "Microsoft.Compute/virtualMachines/runCommand/action",
+    "status": "Accepted",
+    "time": "2026-12-28T20:54:34.756961Z"
+  },
+  {
+    "operation": "Microsoft.Compute/virtualMachines/runCommand/action",
+    "status": "Started",
+    "time": "2026-12-28T20:54:34.5538205Z"
+  }
+]
