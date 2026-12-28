@@ -210,7 +210,8 @@ run_full() {
         --parameters "$revision" "$storage" "$host" "$database" "$client" "$login" \
         -o json > "$out/private/run-command.json" || true
     local file
-    for file in worker-status.txt started-utc.txt release-manifest.json revision.txt pipeline-checks.jsonl kpi-reconciliation.json postgres-run-history.json; do
+    for file in worker-status.txt started-utc.txt release-manifest.json revision.txt pipeline-checks.jsonl \
+        kpi-reconciliation.json postgres-run-history.json postgres-server-version.txt adls-transfers.txt; do
         az storage blob download --subscription "$subscription" --auth-mode login --account-name "$storage" \
             --container-name olist-evidence --name "$file" --file "$out/evidence/$file" --output none || true
     done

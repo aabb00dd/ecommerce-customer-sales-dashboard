@@ -25,7 +25,8 @@ on_exit() {
     status=$?
     printf '%s exit=%s\n' "$(date -u +%FT%TZ)" "$status" > "$evidence/worker-status.txt"
     if command -v azcopy >/dev/null; then
-        azcopy copy "$evidence/*" "$blob/olist-evidence" --recursive=true --overwrite=true             --output-level=quiet || true
+        azcopy copy "$evidence/*" "$blob/olist-evidence" --recursive=true --overwrite=true \
+        --output-level=quiet || true
     fi
     if (( status != 0 )); then
         echo 'OLIST_DEMO_FAILED'
@@ -38,7 +39,8 @@ cd "$workspace"
 cloud-init status --wait > "$evidence/cloud-init.txt" 2>&1
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq > "$evidence/bootstrap.log" 2>&1
-apt-get install -y --no-install-recommends docker.io curl jq unzip ca-certificates     >> "$evidence/bootstrap.log" 2>&1
+apt-get install -y --no-install-recommends docker.io curl jq unzip ca-certificates \
+    >> "$evidence/bootstrap.log" 2>&1
 systemctl start docker
 
 if ! command -v azcopy >/dev/null; then
@@ -49,14 +51,18 @@ fi
 azcopy --version > "$evidence/azcopy-version.txt"
 
 # The commit and original source bytes are fixed for the duration of a run.
-curl -fsSL --retry 3     "https://codeload.github.com/aabb00dd/ecommerce-customer-sales-dashboard/tar.gz/$revision"     -o project.tar.gz
+curl -fsSL --retry 3 \
+    "https://codeload.github.com/aabb00dd/ecommerce-customer-sales-dashboard/tar.gz/$revision" \
+    -o project.tar.gz
 install -d -m 755 project
 tar -xzf project.tar.gz -C project --strip-components=1
 cd project
 install -d -m 755 data/raw data/replay data/lake
 chown -R 1000:1000 data
-curl -fsSL --retry 3 'https://www.kaggle.com/api/v1/datasets/download/olistbr/brazilian-ecommerce'     -o "$workspace/olist.zip"
-printf '%s  %s\n' '967e41e04fc306fe604e2a693f488995a8b41e5047418f8a5c8e4abd6deca784'     "$workspace/olist.zip" | sha256sum --check > "$evidence/source-checksum.txt"
+curl -fsSL --retry 3 'https://www.kaggle.com/api/v1/datasets/download/olistbr/brazilian-ecommerce' \
+    -o "$workspace/olist.zip"
+printf '%s  %s\n' '967e41e04fc306fe604e2a693f488995a8b41e5047418f8a5c8e4abd6deca784' \
+    "$workspace/olist.zip" | sha256sum --check > "$evidence/source-checksum.txt"
 unzip -q -o "$workspace/olist.zip" '*.csv' -d data/raw
 chmod a+r data/raw/*.csv
 test "$(find data/raw -maxdepth 1 -name '*.csv' | wc -l)" -eq 9
@@ -71,7 +77,8 @@ for attempt in {1..12}; do
     sleep 10
 done
 
-azcopy copy 'data/raw/*' "$blob/olist/raw/olist" --recursive=true --overwrite=false     > "$evidence/raw-upload.log" 2>&1
+azcopy copy 'data/raw/*' "$blob/olist/raw/olist" --recursive=true --overwrite=false \
+    > "$evidence/raw-upload.log" 2>&1
 docker build --target pipeline -t olist-pipeline:demo . > "$evidence/image-build.log" 2>&1
 
 # Azure Entra PostgreSQL tokens are short-lived. Keep them out of args, disk and logs.
@@ -82,7 +89,11 @@ run_pipeline() {
         --data-urlencode 'resource=https://ossrdbms-aad.database.windows.net' \
         --data-urlencode "client_id=$client_id" \
         'http://169.254.169.254/metadata/identity/oauth2/token' | jq -er .access_token)
-    PGPASSWORD="$postgres_token" docker run --rm         -e PGPASSWORD -e "PGHOST=$pg_host" -e "PGDATABASE=$pg_database" -e "PGUSER=$pg_user"         -e PGSSLMODE=verify-full -e PGSSLROOTCERT=/etc/ssl/certs/ca-certificates.crt         -e SPARK_DRIVER_MEMORY=2g -e DBT_LOG_PATH=/app/data/dbt         -v "$PWD/data:/app/data" olist-pipeline:demo "$@"
+    PGPASSWORD="$postgres_token" docker run --rm \
+        -e PGPASSWORD -e "PGHOST=$pg_host" -e "PGDATABASE=$pg_database" -e "PGUSER=$pg_user" \
+        -e PGSSLMODE=verify-full -e PGSSLROOTCERT=/etc/ssl/certs/ca-certificates.crt \
+        -e SPARK_DRIVER_MEMORY=2g -e DBT_LOG_PATH=/app/data/dbt \
+        -v "$PWD/data:/app/data" olist-pipeline:demo "$@"
 }
 
 for attempt in {1..12}; do
@@ -99,11 +110,15 @@ done
 run_pipeline python -m olist_pipeline.cli run --batch 2018-10-29 > "$evidence/bootstrap-pipeline.log" 2>&1
 head -101 data/raw/olist_order_payments_dataset.csv > data/replay/olist_order_payments_dataset.csv
 chmod a+r data/replay/olist_order_payments_dataset.csv
-run_pipeline python -m olist_pipeline.cli run --batch 2018-10-30 --input data/replay     > "$evidence/incremental-pipeline.log" 2>&1
-run_pipeline python -m olist_pipeline.cli run --batch 2018-10-30 --input data/replay     > "$evidence/repeated-batch.log" 2>&1
+run_pipeline python -m olist_pipeline.cli run --batch 2018-10-30 --input data/replay \
+    > "$evidence/incremental-pipeline.log" 2>&1
+run_pipeline python -m olist_pipeline.cli run --batch 2018-10-30 --input data/replay \
+    > "$evidence/repeated-batch.log" 2>&1
 grep -q '"event": "batch_skipped"' "$evidence/repeated-batch.log"
 jq -Rc 'fromjson? | select(.event == "batch_published" or .event == "batch_skipped" or .info.code == "Z023" or .info.code == "E047") |
-    if .event then {event, batch, watermark, quality} else {dbt: (.data | {stats, stat_line})} end' +    "$evidence/bootstrap-pipeline.log" "$evidence/incremental-pipeline.log" "$evidence/repeated-batch.log" +    > "$evidence/pipeline-checks.jsonl"
+    if .event then {event, batch, watermark, quality} else {dbt: (.data | {stats, stat_line})} end' \
+    "$evidence/bootstrap-pipeline.log" "$evidence/incremental-pipeline.log" "$evidence/repeated-batch.log" \
+    > "$evidence/pipeline-checks.jsonl"
 run_pipeline python -m olist_pipeline.reconcile > "$evidence/kpi-reconciliation.json"
 release_path=$(run_pipeline python -m olist_pipeline.export)
 release_id=${release_path##*/}
@@ -124,10 +139,17 @@ with psycopg.connect() as conn:
 ' > "$evidence/postgres-run-history.json"
 
 for layer in bronze silver; do
-    azcopy copy "data/lake/$layer/*" "$blob/olist/$layer" --recursive=true --overwrite=false         > "$evidence/$layer-upload.log" 2>&1
+    azcopy copy "data/lake/$layer/*" "$blob/olist/$layer" --recursive=true --overwrite=false \
+        > "$evidence/$layer-upload.log" 2>&1
 done
-azcopy copy "$host_release/*.parquet" "$blob/olist-gold/exports/$release_id" --overwrite=false     > "$evidence/gold-upload.log" 2>&1
+azcopy copy "$host_release/*.parquet" "$blob/olist-gold/exports/$release_id" --overwrite=false \
+    > "$evidence/gold-upload.log" 2>&1
 azcopy copy "$host_release/_READY.json" "$blob/olist-gold/exports/$release_id/_READY.json"     --overwrite=false >> "$evidence/gold-upload.log" 2>&1
+for layer in raw bronze silver gold; do
+    awk -v layer="$layer" '/^Number of File Transfers Completed:|^Number of File Transfers Failed:/ {
+        print layer ": " $0
+    }' "$evidence/$layer-upload.log"
+done > "$evidence/adls-transfers.txt"
 azcopy list "$blob/olist-gold/exports/$release_id" --output-type=json > "$evidence/gold-inventory.json"
 printf '%s\n' "$release_id" > "$evidence/release-id.txt"
 azcopy copy "$evidence/*" "$blob/olist-evidence" --recursive=true --overwrite=true --output-level=quiet
