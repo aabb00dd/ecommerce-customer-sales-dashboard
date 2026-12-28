@@ -21,7 +21,7 @@ if [[ "$action" != preflight || -n "$run_id" ]]; then
 fi
 group="rg-olist-demo-$run_id"
 project='olist-portfolio-demo'
-out="$root/cloud-output/$run_id"
+out="${OLIST_OUTPUT_DIR:-"$root/cloud-output"}/$run_id"
 export AZURE_CORE_ONLY_SHOW_ERRORS=true
 
 check_subscription() {
@@ -214,7 +214,13 @@ run_full() {
         az storage blob download --subscription "$subscription" --auth-mode login --account-name "$storage" \
             --container-name olist-evidence --name "$file" --file "$out/evidence/$file" --output none || true
     done
-    grep -q 'OLIST_DEMO_SUCCEEDED' "$out/private/run-command.json"
+    if ! grep -q 'OLIST_DEMO_SUCCEEDED' "$out/private/run-command.json"; then
+        install -d -m 700 "$out/private/worker"
+        az storage blob download-batch --subscription "$subscription" --auth-mode login --account-name "$storage" \
+            --source olist-evidence --destination "$out/private/worker" --output none || true
+        echo 'The worker did not report success. Private diagnostics were collected before cleanup.' >&2
+        return 1
+    fi
     grep -Eq 'exit=0$' "$out/evidence/worker-status.txt"
     jq -e '.differences == {}' "$out/evidence/kpi-reconciliation.json" >/dev/null
     local release count

@@ -98,6 +98,8 @@ resource dbSubnet 'Microsoft.Network/virtualNetworks/subnets@2024-05-01' = {
       }
     ]
   }
+  // ARM serializes writes against a virtual network.
+  dependsOn: [workerSubnet]
 }
 
 resource dbZone 'Microsoft.Network/privateDnsZones@2024-06-01' = {
@@ -116,6 +118,7 @@ resource dbZoneLink 'Microsoft.Network/privateDnsZones/virtualNetworkLinks@2024-
       id: network.id
     }
   }
+  dependsOn: [dbSubnet]
 }
 
 resource database 'Microsoft.DBforPostgreSQL/flexibleServers@2024-08-01' = {
@@ -198,6 +201,7 @@ resource workerNic 'Microsoft.Network/networkInterfaces@2024-05-01' = {
       }
     ]
   }
+  dependsOn: [dbZoneLink]
 }
 
 resource worker 'Microsoft.Compute/virtualMachines@2024-07-01' = {
