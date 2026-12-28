@@ -9,10 +9,6 @@ from urllib.parse import urlencode
 from urllib.request import urlopen
 
 METERS = {
-    "postgres": (
-        "productName eq 'Azure Database for PostgreSQL Flexible Server Burstable BS Series Compute' and meterName eq 'B1MS'",
-        "1 Hour",
-    ),
     "postgres_storage": (
         "productName eq 'Azure Database for PostgreSQL Flex Server Storage' and meterName eq 'Storage Data Stored'",
         "1 GB/Month",
@@ -71,7 +67,9 @@ def prices(region: str, meter: tuple[str, str]) -> Decimal:
     return active.pop()
 
 
-def estimate(region: str, vm_size: str, *, storage_only: bool) -> dict:
+def estimate(
+    region: str, vm_size: str, postgres_sku: str, *, storage_only: bool
+) -> dict:
     hours = Decimal(4)
     month_fraction = hours / 730
     quantities = {
@@ -82,12 +80,18 @@ def estimate(region: str, vm_size: str, *, storage_only: bool) -> dict:
         "adls": 2 * month_fraction,
         "ipv4": hours,
     }
+    postgres_meter = postgres_sku.removeprefix("Standard_").upper()
     meters = (
         {"adls": METERS["adls"]}
         if storage_only
         else {
             "vm": (
                 f"serviceName eq 'Virtual Machines' and armSkuName eq '{vm_size}'",
+                "1 Hour",
+            ),
+            "postgres": (
+                "productName eq 'Azure Database for PostgreSQL Flexible Server Burstable BS Series Compute'"
+                f" and meterName eq '{postgres_meter}'",
                 "1 Hour",
             ),
             **METERS,
@@ -99,6 +103,7 @@ def estimate(region: str, vm_size: str, *, storage_only: bool) -> dict:
     return {
         "region": region,
         "profile": "storage-only" if storage_only else vm_size,
+        "postgres_sku": None if storage_only else postgres_sku,
         "planned_hours": int(hours),
         "currency": "USD",
         "unit_rates": rates,
@@ -127,12 +132,22 @@ def main() -> None:
         ],
     )
     parser.add_argument("--storage-only", action="store_true")
+    parser.add_argument(
+        "--postgres-sku",
+        default="Standard_B1ms",
+        choices=["Standard_B1ms", "Standard_B2s"],
+    )
     args = parser.parse_args()
     if not args.location.isalnum():
         parser.error("Use an Azure region name such as eastus")
     print(
         json.dumps(
-            estimate(args.location, args.vm_size, storage_only=args.storage_only),
+            estimate(
+                args.location,
+                args.vm_size,
+                args.postgres_sku,
+                storage_only=args.storage_only,
+            ),
             indent=2,
             default=str,
         )

@@ -11,6 +11,8 @@ param sshPublicKey string
 param vmAdminUsername string = 'olistadmin'
 @allowed(['Standard_B2s', 'Standard_B2als_v2', 'Standard_B2as_v2', 'Standard_B2s_v2', 'Standard_D2as_v5', 'Standard_D2as_v4', 'Standard_D2s_v4', 'Standard_D2_v4'])
 param vmSize string = 'Standard_B2s'
+@allowed(['Standard_B1ms', 'Standard_B2s'])
+param postgresSku string = 'Standard_B1ms'
 
 var prefix = 'olist-${runId}'
 var suffix = uniqueString(subscription().id, resourceGroup().name)
@@ -126,7 +128,7 @@ resource database 'Microsoft.DBforPostgreSQL/flexibleServers@2024-08-01' = {
   location: location
   tags: tags
   sku: {
-    name: 'Standard_B1ms'
+    name: postgresSku
     tier: 'Burstable'
   }
   properties: {

@@ -11,6 +11,7 @@ location=${OLIST_LOCATION:?Set OLIST_LOCATION to an eligible Azure region}
 subscription=${OLIST_SUBSCRIPTION_ID:?Set OLIST_SUBSCRIPTION_ID to the Azure for Students subscription ID}
 run_id=${OLIST_RUN_ID:-}
 vm_size=${OLIST_VM_SIZE:-Standard_B2s}
+postgres_sku=${OLIST_POSTGRES_SKU:-Standard_B1ms}
 [[ "$location" =~ ^[a-z0-9]+$ && "$subscription" =~ ^[a-fA-F0-9-]{36}$ ]]
 
 if [[ "$action" != preflight || -n "$run_id" ]]; then
@@ -41,7 +42,8 @@ preflight() {
     local estimate_file=${1:-/dev/null}
     check_subscription
     if [[ "$mode" == full ]]; then
-        python3 "$root/infra/azure/estimate.py" --location "$location" --vm-size "$vm_size" | tee "$estimate_file"
+        python3 "$root/infra/azure/estimate.py" --location "$location" --vm-size "$vm_size" \
+            --postgres-sku "$postgres_sku" | tee "$estimate_file"
         local family usage
         family=$(az vm list-skus --subscription "$subscription" --location "$location" \
             --resource-type virtualMachines --size "$vm_size" --all -o json \
@@ -61,9 +63,9 @@ preflight() {
         }
         local pg_skus
         pg_skus=$(az postgres flexible-server list-skus --subscription "$subscription" --location "$location" -o json)
-        jq -e 'any(.[]; any(.supportedServerEditions[]?; any(.supportedServerSkus[]?; .name == "Standard_B1ms")))' \
+        jq -e --arg sku "$postgres_sku" 'any(.[]; any(.supportedServerEditions[]?; any(.supportedServerSkus[]?; .name == $sku)))' \
             <<< "$pg_skus" >/dev/null || {
-            echo "Standard_B1ms database availability could not be verified in $location." >&2
+            echo "$postgres_sku database availability could not be verified in $location." >&2
             return 1
         }
     elif [[ "$mode" == storage ]]; then
@@ -185,7 +187,7 @@ run_full() {
     ssh-keygen -q -t ed25519 -N '' -f "$out/private/deployment-key"
     local parameters
     parameters=(
-        "runId=$run_id" "location=$location" "vmSize=$vm_size"
+        "runId=$run_id" "location=$location" "vmSize=$vm_size" "postgresSku=$postgres_sku"
         "operatorPrincipalId=$OLIST_OPERATOR_OBJECT_ID"
         "operatorPrincipalType=${OLIST_OPERATOR_PRINCIPAL_TYPE:-User}"
         "sshPublicKey=$(cat "$out/private/deployment-key.pub")"
