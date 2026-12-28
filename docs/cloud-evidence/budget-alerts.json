@@ -1,0 +1,13 @@
+{
+  "amount": 10.0,
+  "period": {
+    "endDate": "2027-01-01T00:00:00Z",
+    "startDate": "2026-12-01T00:00:00Z"
+  },
+  "thresholds": [
+    50.0,
+    80.0,
+    100.0
+  ],
+  "time_grain": "Monthly"
+}

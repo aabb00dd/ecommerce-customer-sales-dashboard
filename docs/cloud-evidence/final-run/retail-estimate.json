@@ -1,0 +1,23 @@
+{
+  "region": "spaincentral",
+  "profile": "Standard_D2s_v4",
+  "postgres_sku": null,
+  "postgres_on_vm": true,
+  "planned_hours": 2,
+  "currency": "USD",
+  "unit_rates": {
+    "vm": "0.107",
+    "os_disk": "2.4",
+    "adls": "0.0184",
+    "ipv4": "0.005"
+  },
+  "prorated_charges": {
+    "vm": "0.214",
+    "os_disk": "0.006575342465753424657534246576",
+    "adls": "0.0001008219178082191780821917808",
+    "ipv4": "0.010"
+  },
+  "core_cost": "0.2306761643835616438356164384",
+  "transaction_dns_backup_egress_allowance": "1.50",
+  "planning_total": "1.73"
+}

@@ -1,0 +1,55 @@
+[
+  {
+    "attempt": "denmark-east-validation",
+    "region": "denmarkeast",
+    "azure_error_code": "QuotaExceeded",
+    "retail_planning_total_usd": "2.05",
+    "cleanup": {
+      "resource_group_exists": false,
+      "checked_at": "2026-12-28T01:35:40Z"
+    }
+  },
+  {
+    "attempt": "spain-central-first-deployment",
+    "region": "spaincentral",
+    "azure_error_code": "AnotherOperationInProgress",
+    "retail_planning_total_usd": "2.06",
+    "cleanup": {
+      "resource_group_exists": false,
+      "checked_at": "2026-12-28T01:45:41Z"
+    }
+  },
+  {
+    "attempt": "spain-central-b1ms",
+    "region": "spaincentral",
+    "azure_error_code": "RegionalAllocationFailed",
+    "failed_service": "Azure Database for PostgreSQL Flexible Server",
+    "retail_planning_total_usd": "2.06",
+    "cleanup": {
+      "resource_group_exists": false,
+      "checked_at": "2026-12-28T01:52:31Z"
+    }
+  },
+  {
+    "attempt": "spain-central-b2s",
+    "region": "spaincentral",
+    "azure_error_code": "RegionalAllocationFailed",
+    "failed_service": "Azure Database for PostgreSQL Flexible Server",
+    "retail_planning_total_usd": "2.30",
+    "cleanup": {
+      "resource_group_exists": false,
+      "checked_at": "2026-12-28T01:58:17Z"
+    }
+  },
+  {
+    "attempt": "spain-central-vm-controller",
+    "region": "spaincentral",
+    "arm_provisioning": "Succeeded",
+    "pipeline_execution": "controller Blob access blocked by workspace proxy before execution",
+    "retail_planning_total_usd": "1.96",
+    "cleanup": {
+      "resource_group_exists": false,
+      "checked_at": "2026-12-28T06:19:49Z"
+    }
+  }
+]

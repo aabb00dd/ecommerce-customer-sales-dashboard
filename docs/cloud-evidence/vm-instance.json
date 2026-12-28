@@ -1,0 +1,8 @@
+{
+  "assigned_identity": "UserAssigned",
+  "size": "Standard_D2s_v4",
+  "states": [
+    "ProvisioningState/succeeded",
+    "PowerState/running"
+  ]
+}

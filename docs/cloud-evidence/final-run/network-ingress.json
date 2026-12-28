@@ -1,0 +1,9 @@
+[
+  {
+    "access": "Deny",
+    "direction": "Inbound",
+    "ports": "*",
+    "priority": 100,
+    "protocol": "*"
+  }
+]

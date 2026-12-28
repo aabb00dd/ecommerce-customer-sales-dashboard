@@ -1,6 +1,6 @@
 # Temporary Azure and Microsoft Fabric demonstration
 
-The Azure demo runs the same container, PySpark, and dbt pipeline as the local project. Bicep creates an identity-authenticated ADLS Gen2 account, a private PostgreSQL Flexible Server, and a short-lived Linux VM. A separate storage-only mode uploads an existing local Bronze, Silver, and Gold release when cloud compute is unavailable. The repository and Power BI project can be reviewed and reproduced locally after Azure resources are deleted.
+The Azure demo runs the same container, PySpark, and dbt pipeline as the local project. Bicep creates an identity-authenticated ADLS Gen2 account and a short-lived Linux VM. The managed database profile adds a private PostgreSQL Flexible Server. The VM profile runs PostgreSQL on a dedicated Docker network when managed capacity is unavailable. A storage-only profile uploads an existing local Bronze, Silver, and Gold release. The repository and Power BI project can be reviewed and reproduced locally after Azure resources are deleted.
 
 ```mermaid
 flowchart LR
@@ -9,7 +9,9 @@ flowchart LR
     Budget --> VM["Temporary Linux VM / Azure Run Command"]
     VM --> Source["Original Olist CSVs"]
     Source --> Spark["Existing Docker pipeline / PySpark"]
-    Spark --> PG["Private PostgreSQL Flexible Server / dbt"]
+    Spark --> PG["PostgreSQL and dbt"]
+    PG --> Managed["Managed profile / private Flexible Server"]
+    PG --> VMPG["VM profile / PostgreSQL on the VM's Docker network"]
     PG --> Export["Reconciled Gold Parquet release"]
     Spark --> Lake["ADLS Gen2 / Bronze and Silver"]
     Export --> Gold["ADLS Gen2 / Gold and release marker"]
@@ -22,7 +24,7 @@ flowchart LR
 
 ## Cost and security
 
-The subscription must have an active Azure for Students spending limit. Check the current credit in **Azure Portal → Education → Overview**, and use a region allowed by the subscription. The preflight checks regional and VM-family quota plus public retail prices. It refuses to start a deployment above US$15. The ARM preflight validates the infrastructure before billable resources are created.
+The subscription must have an active Azure for Students spending limit. Check the current credit in **Azure Portal → Education → Overview**, and use a region allowed by the subscription. The preflight checks regional and VM-family quota, public retail prices, and the selected estimate ceiling. The ARM preflight validates the infrastructure before billable resources are created.
 
 The four-hour Spain Central estimate for a D2s v4 VM and B1ms Flexible Server was:
 
@@ -35,13 +37,15 @@ The four-hour Spain Central estimate for a D2s v4 VM and B1ms Flexible Server wa
 | Allowance for transactions, DNS, backup and egress | 1.500 |
 | **Planning total** | **2.06** |
 
-The estimate uses the Azure Retail Prices API. Confirm current rates with the preflight. It excludes any trial or free credits and is separate from billing totals. The estimate uses four hours of resource residency; longer runtimes and egress can increase charges. The resource-group budget sends actual-spend alerts at 50%, 80%, and 100% of 10 billing-currency units. Azure budgets report spending and can lag. [Azure Retail Prices API](https://learn.microsoft.com/en-us/rest/api/cost-management/retail-prices/azure-retail-prices) · [Azure budget behavior](https://learn.microsoft.com/en-us/azure/cost-management-billing/costs/tutorial-acm-create-budgets)
+At four hours, the Spain Central B2s managed profile was estimated at US$2.30. The two-hour VM profile was estimated at US$1.73, including US$0.23 in core resource charges and a US$1.50 allowance. The estimates use the Azure Retail Prices API and exclude trial and free credits. Confirm current rates and your credit balance with the preflight and portal. Longer runtimes and egress can increase charges. The resource-group budget sends actual-spend alerts at 50%, 80%, and 100% of 10 billing-currency units. Azure budgets report spending and can lag. [Azure Retail Prices API](https://learn.microsoft.com/en-us/rest/api/cost-management/retail-prices/azure-retail-prices) · [Azure budget behavior](https://learn.microsoft.com/en-us/azure/cost-management-billing/costs/tutorial-acm-create-budgets)
 
-A VM can build the repository's existing image from its exact public Git revision and run it without an image registry, a managed Container Apps environment, or a permanent service. Container Apps Jobs can cost less when their consumption grant and suitable networking are available. The VM demo uses Standard LRS storage, a small non-HA PostgreSQL server, and no paid log workspace. The VM's public IPv4 provides outbound access for dependencies. Its network security group denies inbound connections. PostgreSQL uses a delegated private subnet, private DNS, TLS hostname verification, and short-lived Microsoft Entra tokens. The worker identity has Blob Data Contributor at the demo-container scopes. The operator gets read access to Gold and evidence in the VM mode. ADLS exposes an HTTPS endpoint with Entra authorization and disables anonymous and shared-key access.
+A VM can build the repository's existing image from its exact public Git revision and run it without an image registry or a permanent service. Container Apps Jobs can cost less when their consumption grant, an accessible registry image, and suitable networking are available. The subscription's Container Apps provider was unregistered during the demo. The VM demo uses Standard LRS storage, a small non-HA PostgreSQL server, and no paid log workspace. The VM's public IPv4 provides outbound access for dependencies. Its network security group denies inbound connections. PostgreSQL uses a delegated private subnet, private DNS, TLS hostname verification, and short-lived Microsoft Entra tokens. The worker identity has Blob Data Contributor at the demo-container scopes. The operator gets read access to Gold and evidence in the VM mode. ADLS exposes an HTTPS endpoint with Entra authorization and disables anonymous and shared-key access.
 
 ## Run the Azure demo
 
 Run the following from the repository root in an authenticated Azure CLI shell with Bicep, Python 3, jq and OpenSSH. For a first run, verify the subscription supports both the resource-group budget and role assignment creation. The first deployment can require registration of the Compute, Network, Storage, Managed Identity, and PostgreSQL resource providers. Use a unique short run ID.
+
+To compile the templates locally without provisioning resources, run `az bicep build --file infra/azure/demo.bicep --stdout > /dev/null` and `az bicep build --file infra/azure/budget.bicep --stdout > /dev/null`. The demo template includes the storage and PostgreSQL administrator modules.
 
 ```bash
 az login --use-device-code
@@ -50,16 +54,21 @@ export OLIST_SUBSCRIPTION_ID="$(az account show --query id -o tsv)"
 export OLIST_OPERATOR_OBJECT_ID="$(az ad signed-in-user show --query id -o tsv)"
 export OLIST_BUDGET_EMAIL="$(az account show --query user.name -o tsv)"
 export OLIST_LOCATION=spaincentral OLIST_VM_SIZE=Standard_D2s_v4
+export OLIST_DEMO_HOURS=2 OLIST_MAX_ESTIMATED_USD=1.80
 export OLIST_RUN_ID="olist$(date -u +%y%m%d%H%M)"
-bash infra/azure/demo.sh preflight full
+bash infra/azure/demo.sh preflight vm
 # Review the estimate and check that the portal balance covers it.
 export OLIST_CREDITS_VERIFIED=yes
-bash infra/azure/demo.sh run
+bash infra/azure/demo.sh run-vm
 ```
 
-The runner creates a new, tagged resource group and a budget before it validates and deploys the remaining resources. It rejects a pre-existing group with the same name. The VM fetches the published Git revision and the original nine-file Kaggle snapshot, validates the dataset SHA-256, builds the existing image, and runs an initial batch plus a 100-payment-key replay and idempotence check. The worker records dbt results, independently reconciles the KPIs, writes Parquet to ADLS, and publishes the Gold manifest after the tables. The controller checks that the uploaded manifest matches the worker release and that all ten Parquet files are present.
+In the VM profile, PostgreSQL 16 runs on the same VM as the processing container. The database uses SCRAM with a run-specific random password. The Docker network has no published PostgreSQL port and disappears with the VM.
 
-The demo downloads the verification summary before cleanup. Inspect `cloud-output/<run-id>/evidence/` before publishing results. The ignored `private/` folder holds controller diagnostics with identifiers. The worker keeps detailed run logs in the private evidence container during the run. The controller deletes the entire temporary group when the run finishes or fails. After an interrupted run, use the same subscription and run label to verify deletion:
+To use a managed database in a region with Flexible Server capacity, choose a fresh run ID and run `bash infra/azure/demo.sh preflight full` followed by `bash infra/azure/demo.sh run`. The managed profile defaults to B1ms. Set `OLIST_POSTGRES_SKU=Standard_B2s` before preflight to check the alternate size. Both sizes returned regional allocation errors in the Spain Central attempts.
+
+The runner creates a new, tagged resource group and a budget before it validates and deploys the remaining resources. It rejects a pre-existing group with the same name. The VM fetches the published Git revision and the original nine-file Kaggle snapshot, validates the dataset SHA-256, builds the existing image, and runs an initial batch plus a 100-payment-key replay and idempotence check. The worker records dbt results, independently reconciles the KPIs, writes Parquet to ADLS, and publishes the Gold manifest after the tables. It checks all ten object names, downloads the uploaded manifest for a byte-for-byte comparison, and passes a compact verification receipt to the controller through Azure Run Command. VM profiles need Azure management access on the controller. The worker uses Microsoft Entra authentication for ADLS.
+
+The demo saves the verification summary before cleanup. Inspect `cloud-output/<run-id>/evidence/` before publishing results. The ignored `private/` folder holds controller diagnostics with identifiers. The worker keeps detailed run logs in the private evidence container during the run. The controller deletes the entire temporary group when the run finishes or fails. After an interrupted run, use the same subscription and run label to verify deletion:
 
 ```bash
 bash infra/azure/demo.sh cleanup
@@ -84,7 +93,7 @@ This mode validates a real Bicep deployment, Entra-based uploads, Bronze/Silver 
 
 The [manual Azure workflow](../.github/workflows/azure-demo.yml) can run the same demo when the repository owner configures workload identity. In GitHub, create an `azure-demo` environment and restrict its deployment branches. In Microsoft Entra, add a federated credential with issuer `https://token.actions.githubusercontent.com`, audience `api://AzureADTokenExchange`, and subject `repo:aabb00dd/ecommerce-customer-sales-dashboard:environment:azure-demo`.
 
-Set the environment variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, and `AZURE_OPERATOR_OBJECT_ID` in GitHub. The operator ID is the enterprise application service-principal object ID. Store the notification address as `AZURE_BUDGET_EMAIL` in environment secrets. Grant the identity its deployment, budget, and scoped Blob role-assignment permissions in the demo subscription. Use a short-lived grant and revoke it after the demonstration. Dispatch the workflow manually after verifying the regional estimate and credit. It uploads verification summaries and runs a guarded cleanup step even if execution fails.
+Set the environment variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, and `AZURE_OPERATOR_OBJECT_ID` in GitHub. The operator ID is the enterprise application service-principal object ID. Store the notification address as `AZURE_BUDGET_EMAIL` in environment secrets. Grant the identity its deployment, budget, and scoped Blob role-assignment permissions in the demo subscription. Use a short-lived grant and revoke it after the demonstration. Select the VM or managed database profile and dispatch the workflow after verifying the regional estimate and credit. It uploads verification summaries and runs a guarded cleanup step even if execution fails.
 
 ## Fabric trial path
 

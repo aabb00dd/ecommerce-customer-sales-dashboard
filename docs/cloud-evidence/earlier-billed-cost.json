@@ -1,0 +1,20 @@
+{
+  "columns": [
+    {
+      "name": "PreTaxCost",
+      "type": "Number"
+    },
+    {
+      "name": "Currency",
+      "type": "String"
+    }
+  ],
+  "rows": [
+    [
+      0.291579724868571,
+      "SEK"
+    ]
+  ],
+  "scope": "All previous demo resource groups, before the final authorized run",
+  "retrieved_date_utc": "2026-12-28"
+}

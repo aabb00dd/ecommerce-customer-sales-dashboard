@@ -3,6 +3,13 @@ name: Temporary Azure portfolio demo
 on:
   workflow_dispatch:
     inputs:
+      database_profile:
+        description: Use an isolated PostgreSQL container on the VM or a private Flexible Server
+        type: choice
+        options:
+          - vm
+          - managed
+        default: vm
       location:
         description: Azure region allowed by the subscription
         type: string
@@ -45,8 +52,11 @@ jobs:
       OLIST_LOCATION: ${{ inputs.location }}
       OLIST_VM_SIZE: ${{ inputs.vm_size }}
       OLIST_CREDITS_VERIFIED: 'yes'
+      OLIST_DEMO_HOURS: '2'
+      OLIST_MAX_ESTIMATED_USD: '1.99'
       OLIST_RUN_ID: gh${{ github.run_id }}${{ github.run_attempt }}
       OLIST_REVISION: ${{ github.sha }}
+      OLIST_DATABASE_PROFILE: ${{ inputs.database_profile }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -59,7 +69,12 @@ jobs:
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
       - name: Price, deploy, execute and reconcile
-        run: bash infra/azure/demo.sh run
+        run: |
+          case "$OLIST_DATABASE_PROFILE" in
+            vm) bash infra/azure/demo.sh run-vm ;;
+            managed) bash infra/azure/demo.sh run ;;
+            *) exit 2 ;;
+          esac
       - name: Verify the demo resource group is deleted
         if: always() && steps.azure.outcome == 'success'
         run: bash infra/azure/demo.sh cleanup

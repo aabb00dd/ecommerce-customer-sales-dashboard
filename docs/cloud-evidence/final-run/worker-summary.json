@@ -1,0 +1,103 @@
+{
+  "revision": "9576a0e35e80d55ea7ec2516641a2e51e824bf9c",
+  "started_utc": "2026-12-28T20:54:41Z",
+  "completed_utc": "2026-12-28T21:02:14Z",
+  "postgres_version": 160016,
+  "release": {
+    "release": "2018-10-30-20261228T210143831342Z",
+    "batch": "2018-10-30",
+    "tables": {
+      "dim_date": 1096,
+      "dim_customers": 99441,
+      "dim_location": 15248,
+      "dim_products": 32951,
+      "dim_sellers": 3095,
+      "fact_orders": 99441,
+      "fact_order_items": 112650,
+      "fact_payments": 103886,
+      "fact_reviews": 99224,
+      "kpi_reconciliation": 1
+    }
+  },
+  "reconciliation": {
+    "metrics": {
+      "orders": 99441,
+      "delivered_orders": 96478,
+      "delivered_orders_with_items": 96478,
+      "timeliness_eligible": 96470,
+      "on_time_orders": 89936,
+      "average_delivery_days": "12.5582",
+      "average_order_review": "4.1562",
+      "delivered_order_total": "15419773.75",
+      "items": 112650,
+      "delivered_items": 110197,
+      "delivered_revenue": "15419773.75",
+      "payments": 103886,
+      "payment_value": "16008872.12",
+      "review_responses": 99224
+    },
+    "differences": {}
+  },
+  "postgres_history": {
+    "batches": [
+      [
+        "2018-10-29",
+        "published"
+      ],
+      [
+        "2018-10-30",
+        "published"
+      ]
+    ],
+    "attempts": {
+      "skipped": 1,
+      "succeeded": 2
+    }
+  },
+  "dbt": [
+    {
+      "error": 0,
+      "noop": 0,
+      "pass": 84,
+      "skip": 0,
+      "total": 84,
+      "warn": 0
+    },
+    {
+      "error": 0,
+      "noop": 0,
+      "pass": 84,
+      "skip": 0,
+      "total": 84,
+      "warn": 0
+    }
+  ],
+  "adls": {
+    "file_names": [
+      "_READY.json",
+      "dim_customers.parquet",
+      "dim_date.parquet",
+      "dim_location.parquet",
+      "dim_products.parquet",
+      "dim_sellers.parquet",
+      "fact_order_items.parquet",
+      "fact_orders.parquet",
+      "fact_payments.parquet",
+      "fact_reviews.parquet",
+      "kpi_reconciliation.parquet"
+    ],
+    "manifest_matches": true,
+    "transfer_totals": [
+      "raw: Number of File Transfers Completed: 9",
+      "raw: Number of File Transfers Failed: 0",
+      "bronze: Number of File Transfers Completed: 12",
+      "bronze: Number of File Transfers Failed: 0",
+      "silver: Number of File Transfers Completed: 56",
+      "silver: Number of File Transfers Failed: 0",
+      "gold: Number of File Transfers Completed: 10",
+      "gold: Number of File Transfers Failed: 0",
+      "gold: Number of File Transfers Completed: 1",
+      "gold: Number of File Transfers Failed: 0"
+    ]
+  }
+}

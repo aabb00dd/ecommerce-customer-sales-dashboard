@@ -1,0 +1,9 @@
+{
+  "anonymous_blob_access": false,
+  "hierarchical_namespace": true,
+  "https_only": true,
+  "kind": "StorageV2",
+  "minimum_tls": "TLS1_2",
+  "shared_key_access": false,
+  "sku": "Standard_LRS"
+}

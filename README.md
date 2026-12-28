@@ -62,7 +62,9 @@ The version-controlled PBIP uses enhanced PBIR pages and a TMDL semantic model o
 
 ## Azure and Fabric deployment
 
-The [Azure and Fabric guide](docs/azure-fabric.md) covers ADLS provisioning, identity, scheduled execution, PostgreSQL, consistent Parquet exports, Delta Lakehouse publication, and Power BI connectivity. The Azure storage template and Fabric notebook source are included.
+The [Azure deployment guide](docs/azure-fabric.md) covers an on-demand Bicep deployment with ADLS Gen2, a temporary Linux VM, and PostgreSQL. The demo checks student subscription limits and regional pricing, creates budget alerts, runs the existing pipeline, and deletes the temporary resource group. GitHub Actions can launch the demo manually using Azure workload identity. The guide also includes an optional Fabric trial path for publishing the Gold release as Delta tables.
+
+The live Spain Central run processed 99,441 marketplace orders, reconciled R$15.42 million in delivered revenue, and verified ten Gold Parquet tables and an idempotent incremental replay. Both dbt builds passed all 84 models and tests combined. [Azure results, cost and evidence](docs/azure-demo-results.md)
 
 ## Tests
 

@@ -1,0 +1,37 @@
+[
+  {
+    "container": "olist",
+    "grants": [
+      {
+        "role": "Storage Blob Data Contributor",
+        "type": "ServicePrincipal"
+      }
+    ]
+  },
+  {
+    "container": "olist-gold",
+    "grants": [
+      {
+        "role": "Storage Blob Data Reader",
+        "type": "User"
+      },
+      {
+        "role": "Storage Blob Data Contributor",
+        "type": "ServicePrincipal"
+      }
+    ]
+  },
+  {
+    "container": "olist-evidence",
+    "grants": [
+      {
+        "role": "Storage Blob Data Contributor",
+        "type": "ServicePrincipal"
+      },
+      {
+        "role": "Storage Blob Data Reader",
+        "type": "User"
+      }
+    ]
+  }
+]
