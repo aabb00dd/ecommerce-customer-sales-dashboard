@@ -1,9 +1,13 @@
-# CV bullets
+# Olist portfolio copy
 
-- Modernized an Olist SQLite and Excel analytics project into a PySpark, Parquet, PostgreSQL and dbt medallion pipeline covering 99,441 marketplace orders.
-- Implemented fingerprinted batch ingestion, PostgreSQL upserts, watermarks and backfills, with tests for repeated batches, late arrivals and checkpoint recovery.
-- Modeled orders, line items, payments and reviews as separate facts. Reconciled R$15.42 million in delivered revenue to original source records and quantified the R$69,891.80 difference from the historical export.
-- Delivered an Airflow schedule, Docker Compose environment and GitHub Actions checks, plus a Power BI TMDL model and DAX measures for executive, customer, logistics and seller analytics.
-- Built a consistent PostgreSQL-to-Parquet export for Fabric and authored an Azure storage template and Lakehouse publication workflow.
+## CV
 
-The Azure demo has its own verified results and application-ready descriptions. [Azure CV, LinkedIn and portfolio copy](azure-demo-results.md#cv)
+- Built an incremental PySpark, PostgreSQL and dbt pipeline for 99,441 Olist orders, reconciling R$15.42 million in delivered revenue and delivering a four-page Power BI report.
+- Provisioned a temporary Azure VM and ADLS Gen2 with Bicep, verified ten Gold Parquet tables and passed 73 dbt data tests per batch.
+- Deployed Olist using Azure Database for PostgreSQL Flexible Server and executed pipelines and SQL queries in Microsoft Fabric.
+
+## LinkedIn
+
+I turned an Olist SQLite and Excel analysis into an incremental data platform with PySpark, PostgreSQL, dbt and Power BI. The verified Azure VM run reconciled 99,441 orders and R$15.42 million in delivered revenue, then published ten Gold Parquet tables to ADLS Gen2. I also deployed Olist with Azure Database for PostgreSQL Flexible Server and ran Microsoft Fabric pipelines and SQL queries.
+
+[Azure VM evidence](azure-demo-results.md) · [Managed cloud deployment record](managed-cloud-results.md) · [Portfolio case study](https://abdalrahman-mohammed.vercel.app/projects/ecommerce-analytics/)

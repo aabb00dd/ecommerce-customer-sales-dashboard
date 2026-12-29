@@ -49,4 +49,4 @@ uv run --locked python powerbi/validation/reconcile_export.py "$OLIST_GOLD_EXPOR
 uv run --locked python powerbi/validation/check_gold_interactions.py "$OLIST_GOLD_EXPORT_DIR"
 ```
 
-The data checks use the Parquet release produced by [the Gold exporter](../docs/azure-fabric.md#lakehouse-synchronization). The verification record separates the owner’s visual approval, the direct PBIR and Gold checks, and the tests that require the loaded Desktop model. The report can also use Fabric Gold through its SQL analytics endpoint. [Verification results](validation/README.md) · [Azure and Fabric guide](../docs/azure-fabric.md)
+The data checks use the Parquet release produced by the [Gold exporter](../docs/azure-fabric.md#lakehouse-synchronization). The verification record separates the owner’s visual approval, the direct PBIR and Gold checks, and the tests that require the loaded Desktop model. Fabric SQL analytics is an alternate source for a copy of the report. The checked-in PBIP currently imports PostgreSQL Gold. [Verification results](validation/README.md) · [Azure and Fabric guide](../docs/azure-fabric.md)

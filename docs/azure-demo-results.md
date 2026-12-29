@@ -1,4 +1,4 @@
-# Olist Azure demo results
+# Olist Azure VM deployment record
 
 The deployment used a temporary resource group in Spain Central, a Standard D2s v4 Linux VM, and Azure Data Lake Storage Gen2. Bicep provisioned the network, VM, managed identity, scoped storage roles and resource-group budget. Azure reported that the deployment succeeded on 28 December 2026. [Deployment receipt](cloud-evidence/final-run/deployment.json) · [Resource inventory](cloud-evidence/final-run/resource-types.json) · [Reproduction and architecture](azure-fabric.md)
 
@@ -26,20 +26,18 @@ The controller initiated cleanup after verification. Azure confirmed deletion on
 
 ## Scope and limitations
 
-Both Flexible Server sizes returned regional allocation errors in Spain Central. The verified Azure run used PostgreSQL 16 on the VM's Docker network and Azure CLI authentication. The separate storage-only profile and the manual GitHub Actions OIDC workflow were unverified end to end. Microsoft Fabric returned `UserNotLicensed`, so Fabric execution was skipped. The workspace could not capture Azure Portal screenshots. The evidence files contain Azure API results and run receipts with account identifiers removed. [Earlier attempts and teardown checks](cloud-evidence/initial-attempts.json) · [Manual workflow](../.github/workflows/azure-demo.yml)
+During the December 2026 demonstration, both Flexible Server sizes returned regional allocation errors in Spain Central. The successful run used PostgreSQL 16 on the VM's Docker network and Azure CLI authentication. The storage-only profile and GitHub Actions OIDC workflow were outside that run. Microsoft Fabric returned `UserNotLicensed` for the account used in that demonstration. The workspace could not capture Azure Portal screenshots. The evidence files preserve redacted Azure API results and run receipts. [Earlier attempts](cloud-evidence/initial-attempts.json) · [Current verification record](verification.md)
 
 ## CV
 
-- Provisioned a temporary Azure data platform with Bicep, ADLS Gen2, managed identity, container-scoped RBAC and a Linux VM in Spain Central.
-- Ran PySpark, PostgreSQL and dbt on Azure for 99,441 marketplace orders. Reconciled R$15.42 million in delivered revenue, passed 84 dbt build checks per batch, and verified idempotent replay.
-- Published and verified ten Gold Parquet tables in ADLS Gen2. Automated pricing and quota checks, budget alerts, release verification and resource-group teardown.
+[Current Olist CV bullets](cv.md#cv)
 
 ## LinkedIn
 
-I deployed my Olist data engineering pipeline on a temporary Azure VM using Bicep and ADLS Gen2. The cloud run processed 99,441 orders, reconciled R$15.42 million in delivered revenue, and verified incremental replay and ten Gold data tables. I included deployment receipts, budget checks and cleanup verification in the project repository.
+[Current LinkedIn project description](cv.md#linkedin)
 
 ## Portfolio website
 
-This Olist project shows how to move a Dockerized PySpark, PostgreSQL and dbt pipeline into Azure for a short verification run. Bicep deploys the VM and storage, managed identity authorizes the worker, and the worker validates data quality, incremental processing, business KPIs and the published Gold release. The repository includes the architecture, runbook, pricing estimate and redacted Azure evidence for the 99,441-order demonstration.
+[Olist portfolio case study](https://abdalrahman-mohammed.vercel.app/projects/ecommerce-analytics/)
 
 **Skills demonstrated** include Azure Resource Manager and Bicep, Azure VM Run Command, ADLS Gen2 and AzCopy, Microsoft Entra managed identity, scoped Azure RBAC, network ingress controls, Azure retail pricing and budgets, Docker, PySpark, PostgreSQL, dbt, and reproducible deployment and teardown.
