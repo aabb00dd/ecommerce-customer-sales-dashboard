@@ -10,6 +10,7 @@ flowchart LR
     Bronze --> Spark["PySpark normalization and row validation"]
     Spark --> Silver["Silver Parquet, typed records and issue flags"]
     Silver --> Merge["PostgreSQL COPY and keyed upserts"]
+    Flexible["Azure Database for PostgreSQL Flexible Server"] -. managed database profile .-> Merge
     Merge --> State["Silver current-state tables"]
     Merge --> Ops["Batch history, checkpoints and rejected rows"]
     State --> DBT["dbt candidate schema, models and tests"]
@@ -20,9 +21,11 @@ flowchart LR
     Bronze -. archive .-> ADLS["Azure ADLS Gen2"]
     Silver -. archive .-> ADLS
     Export --> ADLS
-    ADLS --> Fabric["Fabric Notebook to Delta Lakehouse"]
-    Fabric --> BI
+    ADLS -. shortcut and notebook .-> Fabric["Microsoft Fabric Delta Lakehouse"]
+    Fabric -. SQL analytics endpoint .-> BI
 ```
+
+The managed database profile keeps the PostgreSQL data contract and changes the hosting and connection configuration. The checked-in Fabric path reads a versioned Gold Parquet export from ADLS Gen2, checks the release manifest and table counts, and writes Delta tables. The dotted links show deployment options. [Cloud reproduction](azure-fabric.md) · [Managed cloud deployment record](managed-cloud-results.md)
 
 ```mermaid
 erDiagram

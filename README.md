@@ -2,20 +2,36 @@
 
 An end-to-end analytics platform for the Brazilian Olist marketplace. It answers how sales change over time, where customers return, which deliveries miss their estimate, and how product and seller performance relates to customer satisfaction.
 
-The local stack uses Python, PySpark, Parquet, PostgreSQL, dbt, Airflow and Docker Compose. GitHub Actions checks the code, warehouse models, ingestion pipeline and Power BI report definitions. Azure Storage and Microsoft Fabric are optional deployment targets.
+The project takes nine source CSVs through incremental ingestion, data quality checks, a tested dimensional warehouse and a four-page Power BI report. The repository includes local and cloud reproduction steps.
 
 ```mermaid
 flowchart LR
     Olist["Olist CSVs or dated inbox"] --> Bronze["Bronze / immutable Parquet"]
     Bronze --> Spark["PySpark quality checks"]
     Spark --> Silver["Silver / Parquet and PostgreSQL upserts"]
-    Silver --> dbt["dbt / models and tests"]
+    Silver --> dbt["dbt / PostgreSQL models and tests"]
+    Flexible["Azure Database for PostgreSQL Flexible Server"] -. managed database profile .-> dbt
     dbt --> Gold["Gold / PostgreSQL star schema"]
     Gold --> PBI["Power BI semantic model"]
-    Gold --> Fabric["ADLS export / Fabric Lakehouse"]
+    Gold --> Export["Versioned Gold Parquet release"]
+    Export --> ADLS["Azure Data Lake Storage Gen2"]
+    ADLS -. Lakehouse shortcut and notebook .-> Fabric["Microsoft Fabric / Delta Lakehouse"]
+    Fabric -. SQL analytics endpoint .-> PBI
     Airflow["Airflow daily orchestration"] --> Bronze
     Silver --> Quality["Checkpoints, rejected rows and alerts"]
 ```
+
+## Technology stack
+
+| Layer | Technologies |
+|---|---|
+| Ingestion and transformation | Python, PySpark, Parquet |
+| Warehouse and data quality | PostgreSQL, dbt, Azure Database for PostgreSQL Flexible Server for the managed database profile |
+| Orchestration and packaging | Airflow, Docker Compose, GitHub Actions |
+| Cloud infrastructure and storage | Bicep, Azure Virtual Machines, ADLS Gen2, Microsoft Entra managed identity |
+| Lakehouse and reporting | Microsoft Fabric notebooks, Delta Lakehouse and SQL analytics endpoint, Power BI PBIP and TMDL |
+
+The [verification record](docs/verification.md) identifies which paths were exercised and what the evidence covers.
 
 ## Run locally
 
@@ -62,9 +78,11 @@ The version-controlled PBIP uses enhanced PBIR pages and a TMDL semantic model o
 
 ## Azure and Fabric deployment
 
-The [Azure deployment guide](docs/azure-fabric.md) covers an on-demand Bicep deployment with ADLS Gen2, a temporary Linux VM, and PostgreSQL. The demo checks student subscription limits and regional pricing, creates budget alerts, runs the existing pipeline, and deletes the temporary resource group. GitHub Actions can launch the demo manually using Azure workload identity. The guide also includes an optional Fabric trial path for publishing the Gold release as Delta tables.
+The [deployment guide](docs/azure-fabric.md) covers the Azure VM and managed PostgreSQL profiles, versioned Gold exports to ADLS Gen2, and the Fabric workflow for publishing those exports to a Delta Lakehouse. The on-demand Azure demo checks quota and estimated cost before deployment and verifies cleanup after it runs.
 
-The live Spain Central run processed 99,441 marketplace orders, reconciled R$15.42 million in delivered revenue, and verified ten Gold Parquet tables and an idempotent incremental replay. Both dbt builds passed all 84 models and tests combined. [Azure results, cost and evidence](docs/azure-demo-results.md)
+The project owner confirmed later Olist deployments with Azure Database for PostgreSQL Flexible Server and Microsoft Fabric, including successful Fabric pipeline runs and SQL queries. The record distinguishes that confirmation from the checked-in deployment options and archived VM receipts. [Managed cloud deployment record](docs/managed-cloud-results.md)
+
+The archived Spain Central VM run processed 99,441 marketplace orders, reconciled R$15.42 million in delivered revenue, and verified ten Gold Parquet tables and an idempotent incremental replay. Each dbt build created 11 tables and passed 73 data tests. [Azure VM results, cost and evidence](docs/azure-demo-results.md)
 
 ## Tests
 
