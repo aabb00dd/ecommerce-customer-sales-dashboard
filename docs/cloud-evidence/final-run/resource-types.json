@@ -1,0 +1,34 @@
+[
+  {
+    "location": "spaincentral",
+    "type": "Microsoft.Network/networkSecurityGroups"
+  },
+  {
+    "location": "spaincentral",
+    "type": "Microsoft.ManagedIdentity/userAssignedIdentities"
+  },
+  {
+    "location": "spaincentral",
+    "type": "Microsoft.Network/virtualNetworks"
+  },
+  {
+    "location": "spaincentral",
+    "type": "Microsoft.Network/publicIPAddresses"
+  },
+  {
+    "location": "spaincentral",
+    "type": "Microsoft.Storage/storageAccounts"
+  },
+  {
+    "location": "spaincentral",
+    "type": "Microsoft.Network/networkInterfaces"
+  },
+  {
+    "location": "spaincentral",
+    "type": "Microsoft.Compute/virtualMachines"
+  },
+  {
+    "location": "spaincentral",
+    "type": "Microsoft.Compute/disks"
+  }
+]

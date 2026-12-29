@@ -1,0 +1,9 @@
+{
+  "queried_at_utc": "2026-12-28T21:05:54.789384+00:00",
+  "metric": "PreTaxCost",
+  "scope": "All demo resource groups",
+  "amounts_by_currency": {
+    "SEK": "0.2915797248685708"
+  },
+  "final_run_amounts_by_currency": {}
+}

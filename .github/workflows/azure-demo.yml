@@ -1,0 +1,89 @@
+name: Temporary Azure portfolio demo
+
+on:
+  workflow_dispatch:
+    inputs:
+      database_profile:
+        description: Use an isolated PostgreSQL container on the VM or a private Flexible Server
+        type: choice
+        options:
+          - vm
+          - managed
+        default: vm
+      location:
+        description: Azure region allowed by the subscription
+        type: string
+        default: spaincentral
+        required: true
+      vm_size:
+        description: VM SKU to price and validate for the chosen region
+        type: choice
+        options:
+          - Standard_D2as_v5
+          - Standard_B2s
+          - Standard_B2als_v2
+          - Standard_B2as_v2
+          - Standard_B2s_v2
+          - Standard_D2as_v4
+          - Standard_D2s_v4
+          - Standard_D2_v4
+        default: Standard_D2s_v4
+      credits_verified:
+        description: Confirm the active student credit covers the published estimate
+        type: boolean
+        default: false
+        required: true
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  demo:
+    if: inputs.credits_verified && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: azure-demo
+    timeout-minutes: 160
+    env:
+      OLIST_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      OLIST_OPERATOR_OBJECT_ID: ${{ vars.AZURE_OPERATOR_OBJECT_ID }}
+      OLIST_OPERATOR_PRINCIPAL_TYPE: ServicePrincipal
+      OLIST_LOCATION: ${{ inputs.location }}
+      OLIST_VM_SIZE: ${{ inputs.vm_size }}
+      OLIST_CREDITS_VERIFIED: 'yes'
+      OLIST_DEMO_HOURS: '2'
+      OLIST_MAX_ESTIMATED_USD: '1.99'
+      OLIST_RUN_ID: gh${{ github.run_id }}${{ github.run_attempt }}
+      OLIST_REVISION: ${{ github.sha }}
+      OLIST_DATABASE_PROFILE: ${{ inputs.database_profile }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Sign in with workload identity
+        id: azure
+        uses: azure/login@514eba5804f0f7e4d1ff10eb33856fe14bc5f3f2 # v2.3.2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Price, deploy, execute and reconcile
+        env:
+          OLIST_BUDGET_EMAIL: ${{ secrets.AZURE_BUDGET_EMAIL }}
+        run: |
+          case "$OLIST_DATABASE_PROFILE" in
+            vm) bash infra/azure/demo.sh run-vm ;;
+            managed) bash infra/azure/demo.sh run ;;
+            *) exit 2 ;;
+          esac
+      - name: Verify the demo resource group is deleted
+        if: always() && steps.azure.outcome == 'success'
+        run: bash infra/azure/demo.sh cleanup
+      - name: Save verification evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: olist-azure-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: cloud-output/${{ env.OLIST_RUN_ID }}/evidence/
+          if-no-files-found: warn
+          retention-days: 7

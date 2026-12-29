@@ -21,4 +21,5 @@ analytics/logs/
 .pbi/
 .airflow/
 data/.dbt/
+cloud-output/
 analytics/.user.yml

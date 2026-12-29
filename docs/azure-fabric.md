@@ -1,44 +1,107 @@
-# Azure and Microsoft Fabric deployment
+# Temporary Azure and Microsoft Fabric demonstration
 
-The supported design uses an Azure worker to run the same Python, PySpark and dbt pipeline against PostgreSQL. ADLS Gen2 stores the archived lake files and release exports. Fabric reads a completed export and writes managed Lakehouse Delta tables for BI. This path keeps a single implementation of the business transformations. Azure resources and a Fabric workspace were unavailable for deployment in the verification environment.
+The Azure demo runs the same container, PySpark, and dbt pipeline as the local project. Bicep creates an identity-authenticated ADLS Gen2 account and a short-lived Linux VM. The managed database profile adds a private PostgreSQL Flexible Server. The VM profile runs PostgreSQL on a dedicated Docker network when managed capacity is unavailable. A storage-only profile uploads an existing local Bronze, Silver, and Gold release. The repository and Power BI project can be reviewed and reproduced locally after Azure resources are deleted.
 
-## Storage and PostgreSQL
-
-1. Create a resource group and deploy [storage.bicep](../infra/azure/storage.bicep). Allow the worker's managed identity **Storage Blob Data Contributor** on the Olist container and the Fabric connection identity **Storage Blob Data Reader**. Use a private endpoint and supported Fabric network connectivity where the workspace requires private networking. The template creates an identity-only container and leaves network integration to the resource group design.
-2. Provision PostgreSQL Flexible Server on a private network for a long-running deployment. Enable backups and create the pipeline owner database. For short demos, keep PostgreSQL in Compose and export a release to Fabric without provisioning Azure PostgreSQL. Outside local development set `PGSSLMODE=verify-full` and provision the trusted database CA. Use Key Vault-backed secrets or refreshable Entra access tokens and keep application settings out of images.
-3. Run the pipeline container on an Azure VM or Container Apps Job with a persistent POSIX volume for the lake, inbox and checkpoint artifacts. Use mapped paths or CLI `--lake` and `--inbox`. Keep checkpoints in PostgreSQL and on storage that survives worker retries. Schedule a single job at 06:00 UTC with the same `run-inbox` command, or run the provided Airflow DAG in an Airflow deployment. Store container images with your approved registry. The Java runtime in the image executes PySpark; dbt connects over PostgreSQL using the same tested profile.
-
-```sh
-az deployment group create --resource-group "$OLIST_RESOURCE_GROUP" \
-  --template-file infra/azure/storage.bicep \
-  --parameters storageName="$OLIST_STORAGE_ACCOUNT" workerPrincipalId="$OLIST_WORKER_OBJECT_ID"
+```mermaid
+flowchart LR
+    Operator["Azure CLI or manual GitHub Actions OIDC"] --> Cost["Student offer, credit, price and quota checks"]
+    Cost --> Budget["Dedicated resource group and budget alerts"]
+    Budget --> VM["Temporary Linux VM / Azure Run Command"]
+    VM --> Source["Original Olist CSVs"]
+    Source --> Spark["Existing Docker pipeline / PySpark"]
+    Spark --> PG["PostgreSQL and dbt"]
+    PG --> Managed["Managed profile / private Flexible Server"]
+    PG --> VMPG["VM profile / PostgreSQL on the VM's Docker network"]
+    PG --> Export["Reconciled Gold Parquet release"]
+    Spark --> Lake["ADLS Gen2 / Bronze and Silver"]
+    Export --> Gold["ADLS Gen2 / Gold and release marker"]
+    Gold -. optional free trial .-> Fabric["Fabric shortcut, notebook and Delta Lakehouse"]
+    Fabric -.-> BI["SQL analytics endpoint / Power BI"]
+    VM --> Evidence["Scoped, redacted verification evidence"]
+    Gold --> Evidence
+    Evidence --> Cleanup["Delete and verify the demo resource group"]
 ```
 
-Upload Bronze and Silver directories under `bronze/` and `silver/` using Azure CLI or AzCopy with Entra authentication. Archive manifests along with Parquet paths. Give access to raw review text only to authorized engineering users. Configure retention, soft delete and lifecycle rules for your required recovery window.
+## Cost and security
 
-## Lakehouse synchronization
+The subscription must have an active Azure for Students spending limit. Check the current credit in **Azure Portal → Education → Overview**, and use a region allowed by the subscription. The preflight checks regional and VM-family quota, public retail prices, and the selected estimate ceiling. The ARM preflight validates the infrastructure before billable resources are created.
 
-1. After a successful PostgreSQL publish, run `python -m olist_pipeline.export`. The exporter reads a consistent Gold snapshot and writes ten Parquet files plus `_READY.json` in an immutable release directory.
-2. Upload Parquet objects to `exports/<release>/` first. Upload `_READY.json` last so Fabric can discover only complete releases.
+The four-hour Spain Central estimate for a D2s v4 VM and B1ms Flexible Server was:
 
-```sh
-release_path=$(python -m olist_pipeline.export)
-release_id=$(basename "$release_path")
-az storage blob upload-batch --account-name "$OLIST_STORAGE_ACCOUNT" --auth-mode login \
-  --destination olist --destination-path "exports/$release_id" --source "$release_path" \
-  --pattern '*.parquet'
-az storage blob upload --account-name "$OLIST_STORAGE_ACCOUNT" --auth-mode login \
-  --container-name olist --name "exports/$release_id/_READY.json" --file "$release_path/_READY.json"
+| Component | Estimated USD |
+|---|---:|
+| Linux D2s v4 VM at US$0.107/hour | 0.428 |
+| PostgreSQL B1ms compute at US$0.0199/hour | 0.080 |
+| 32 GB PostgreSQL storage, Standard SSD VM disk, 2 GB ADLS | 0.037 |
+| Standard IPv4 | 0.020 |
+| Allowance for transactions, DNS, backup and egress | 1.500 |
+| **Planning total** | **2.06** |
+
+At four hours, the Spain Central B2s managed profile was estimated at US$2.30. The two-hour VM profile was estimated at US$1.73, including US$0.23 in core resource charges and a US$1.50 allowance. The estimates use the Azure Retail Prices API and exclude trial and free credits. Confirm current rates and your credit balance with the preflight and portal. Longer runtimes and egress can increase charges. The resource-group budget sends actual-spend alerts at 50%, 80%, and 100% of 10 billing-currency units. Azure budgets report spending and can lag. [Azure Retail Prices API](https://learn.microsoft.com/en-us/rest/api/cost-management/retail-prices/azure-retail-prices) · [Azure budget behavior](https://learn.microsoft.com/en-us/azure/cost-management-billing/costs/tutorial-acm-create-budgets)
+
+A VM can build the repository's existing image from its exact public Git revision and run it without an image registry or a permanent service. Container Apps Jobs can cost less when their consumption grant, an accessible registry image, and suitable networking are available. The subscription's Container Apps provider was unregistered during the demo. The VM demo uses Standard LRS storage and has no paid log workspace. The VM's public IPv4 provides outbound access for dependencies, and its network security group denies inbound connections. The VM profile uses PostgreSQL on a dedicated Docker network with SCRAM authentication and no published database port. The optional managed profile configures a single PostgreSQL Flexible Server with a delegated private subnet, private DNS, TLS hostname verification, and short-lived Microsoft Entra tokens. The worker identity has Blob Data Contributor at the demo-container scopes. The operator gets read access to Gold and evidence in the VM mode. ADLS exposes an HTTPS endpoint with Entra authorization and disables anonymous and shared-key access.
+
+## Run the Azure demo
+
+Run the following from the repository root in an authenticated Azure CLI shell with Bicep, Python 3, jq and OpenSSH. For a first run, verify the subscription supports both the resource-group budget and role assignment creation. The first deployment can require registration of the Compute, Network, Storage, Managed Identity, and PostgreSQL resource providers. Use a unique short run ID.
+
+To compile the templates locally without provisioning resources, run `az bicep build --file infra/azure/demo.bicep --stdout > /dev/null` and `az bicep build --file infra/azure/budget.bicep --stdout > /dev/null`. The demo template includes the storage and PostgreSQL administrator modules.
+
+```bash
+az login --use-device-code
+az account set --subscription "Azure for Students"
+export OLIST_SUBSCRIPTION_ID="$(az account show --query id -o tsv)"
+export OLIST_OPERATOR_OBJECT_ID="$(az ad signed-in-user show --query id -o tsv)"
+export OLIST_BUDGET_EMAIL="$(az account show --query user.name -o tsv)"
+export OLIST_LOCATION=spaincentral OLIST_VM_SIZE=Standard_D2s_v4
+export OLIST_DEMO_HOURS=2 OLIST_MAX_ESTIMATED_USD=1.80
+export OLIST_RUN_ID="olist$(python3 -c 'import secrets; print(secrets.token_hex(4))')"
+bash infra/azure/demo.sh preflight vm
+# Review the estimate and check that the portal balance covers it.
+export OLIST_CREDITS_VERIFIED=yes
+bash infra/azure/demo.sh run-vm
 ```
 
-3. In a Fabric workspace with a trial or paid capacity, create a Lakehouse and an ADLS Gen2 shortcut at `Files/olist_exports` pointing to the container's `exports` directory. Add a Notebook and attach the Lakehouse as default. Copy the two sections of [publish_lakehouse.py](../infra/fabric/publish_lakehouse.py) into separate cells. Mark the first as parameters. Set `release_id` from the worker or the manually uploaded release folder name.
-4. Add a Fabric Data Pipeline Notebook activity, pass the release ID as a base parameter at each invocation and configure retries. Serialize Lakehouse publishes. The notebook verifies every expected table's row count, writes managed Delta tables, then records the current release in `olist_release`. Individual Delta table writes commit separately. Trigger downstream refresh only after the activity succeeds and the SQL endpoint reflects the release. Retry a failed release with the same ID.
-5. Connect Power BI to the Lakehouse SQL analytics endpoint and replace the connection parameters as described in the [Power BI guide](../powerbi/README.md). Grant report readers access to the Gold Lakehouse or semantic model only. Keep Fabric connection identities, PostgreSQL roles and BI readers separate.
+In the VM profile, PostgreSQL 16 runs on the same VM as the processing container. The database uses SCRAM with a run-specific random password. The Docker network has no published PostgreSQL port and disappears with the VM.
 
-## Cost envelope
+To use a managed database in a region with Flexible Server capacity, choose a fresh run ID and run `bash infra/azure/demo.sh preflight full` followed by `bash infra/azure/demo.sh run`. The managed profile defaults to B1ms. Set `OLIST_POSTGRES_SKU=Standard_B2s` before preflight to check the alternate size. Both sizes returned regional allocation errors in the Spain Central attempts.
 
-The local Compose demo has no cloud service bill. A short Fabric trial can cover the Spark copy and semantic model demonstration where trial capacity is available. Keeping PostgreSQL local and uploading only Gold minimizes cloud infrastructure.
+The runner creates a new, tagged resource group and a budget before it validates and deploys the remaining resources. It rejects a pre-existing group with the same name. The VM fetches the published Git revision and the original nine-file Kaggle snapshot, validates the dataset SHA-256, builds the existing image, and runs an initial batch plus a 100-payment-key replay and idempotence check. The worker records dbt results, independently reconciles the KPIs, writes Parquet to ADLS, and publishes the Gold manifest after the tables. It checks all ten object names, downloads the uploaded manifest for a byte-for-byte comparison, and passes a compact verification receipt to the controller through Azure Run Command. VM profiles need Azure management access on the controller. The worker uses Microsoft Entra authentication for ADLS.
 
-As a sizing example, East US public retail rates at verification were about $0.021 per GB-month for Hot LRS ADLS, $0.042 per hour for a Linux B2s VM and $0.017 per hour for PostgreSQL B1ms compute. At those rates, storing 2 GB for one month costs about $0.04 before transactions and egress. Twenty hours each of VM and PostgreSQL compute cost about $1.17 before their disks, backups and network charges. These are illustrative retail components. Size compute to your workload and check the currently applicable rates. [Azure Retail Prices API](https://learn.microsoft.com/en-us/rest/api/cost-management/retail-prices/azure-retail-prices)
+The demo saves the verification summary before cleanup. Inspect `cloud-output/<run-id>/evidence/` before publishing results. The ignored `private/` folder holds controller diagnostics with identifiers. The worker keeps detailed run logs in the private evidence container during the run. The controller deletes the entire temporary group when the run finishes or fails. After an interrupted run, use the same subscription and run label to verify deletion:
 
-Paid Fabric capacity, OneLake storage and Power BI licensing are additional. Estimate Fabric by choosing the smallest capacity that can complete the copy within the demo window and multiplying its current regional hourly price by the active hours. Set a budget and pause eligible capacity outside the demonstration. [Microsoft Fabric pricing](https://azure.microsoft.com/en-us/pricing/details/microsoft-fabric/)
+```bash
+bash infra/azure/demo.sh cleanup
+```
+
+Cleanup only deletes a group named for the given run that also carries both expected project and run tags. A deleted group is checked through the Azure management API.
+
+## Storage-only run
+
+Create a local full Gold release with the existing pipeline and exporter. With the Azure CLI settings above, use a fresh run ID and point to the existing artifacts:
+
+```bash
+export OLIST_GOLD_EXPORT_DIR="$(python -m olist_pipeline.export)"
+export OLIST_LOCAL_LAKE=data/lake
+bash infra/azure/demo.sh preflight storage
+bash infra/azure/demo.sh storage-only
+```
+
+This mode checks the Bicep deployment, Entra-based uploads, Bronze/Silver listings and the Gold release inventory. The input data and dbt results come from the local pipeline. The storage account is deleted after evidence is saved. The live demonstration verified these stages with the VM profile.
+
+## On-demand CI deployment
+
+The [manual Azure workflow](../.github/workflows/azure-demo.yml) accepts dispatches from `main` when the repository owner configures workload identity. In GitHub, create an `azure-demo` environment and restrict its deployment branches to `main` before granting the credential. In Microsoft Entra, add a federated credential with issuer `https://token.actions.githubusercontent.com`, audience `api://AzureADTokenExchange`, and subject `repo:aabb00dd/ecommerce-customer-sales-dashboard:environment:azure-demo`.
+
+Set the environment variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, and `AZURE_OPERATOR_OBJECT_ID` in GitHub. The operator ID is the enterprise application service-principal object ID. Store the notification address as `AZURE_BUDGET_EMAIL` in environment secrets. Grant the identity its deployment, budget, and scoped Blob role-assignment permissions in the demo subscription. Use a short-lived grant and revoke it after the demonstration. Select the VM or managed database profile and dispatch the workflow after verifying the regional estimate and credit. It uploads verification summaries and runs a guarded cleanup step even if execution fails.
+
+## Fabric trial path
+
+Activate a free trial when the account and tenant qualify. Use a dedicated Fabric workspace, and leave the Azure source available only while verifying the shortcut. The automated Azure demonstration cleans up immediately, so use a separate temporary ADLS upload of the local Gold release for this optional step. Upload the ten Gold Parquet files under `exports/<release-id>/` in a Gold-only container, then upload `_READY.json` last.
+
+1. Create a workspace and Lakehouse on a verified free trial. Give the Fabric connection identity Storage Blob Data Reader on the Gold container. Create an ADLS Gen2 shortcut at `Files/olist_exports` pointing to its `exports` directory.
+2. Build the importable notebook with `python infra/fabric/build_notebook.py cloud-output/publish_lakehouse.ipynb`. Import it and attach the destination Lakehouse. Confirm the first cell is marked as a parameter cell.
+3. Add a Notebook activity in a manually triggered Fabric Data Pipeline and pass `release_id` and `shortcut_root`. Run it once, review the notebook output, then wait for SQL endpoint synchronization. The notebook verifies manifest row counts, saves Delta tables, and records the completed release in `olist_release`.
+4. Run [verify_lakehouse.sql](../infra/fabric/verify_lakehouse.sql) at the SQL analytics endpoint. Compare table counts against the Gold manifest and compare the KPIs against the PostgreSQL release. Use the endpoint from a copy of the Power BI project for a refresh check. Collect read-only evidence before deleting the project Lakehouse, pipeline and shortcut. Remove the temporary Azure resource group after verification.
+
+The Fabric API returned `UserNotLicensed` during this demonstration. Free-trial eligibility and the live Fabric pipeline are unverified. The notebook bundle and SQL checks are included for a licensed or trial tenant.
