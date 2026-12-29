@@ -1,0 +1,38 @@
+EVALUATE
+CALCULATETABLE(
+    ROW(
+        "All Orders", [All Orders],
+        "Delivered Orders", [Delivered Orders],
+        "Delivered Orders With Items", [Delivered Orders With Items],
+        "Delivered Revenue", [Delivered Revenue],
+        "Average Order Value", [Average Order Value],
+        "Prior Year Revenue", [Prior Year Revenue],
+        "Revenue YoY", [Revenue YoY],
+        "Prior Month Revenue", [Prior Month Revenue],
+        "Revenue MoM", [Revenue MoM],
+        "Revenue 30 Day Daily Average", [Revenue 30 Day Daily Average],
+        "Delivered Customers", [Delivered Customers],
+        "Returning Customers", [Returning Customers],
+        "Repeat Purchase Rate", [Repeat Purchase Rate],
+        "Projected 12 Month Revenue per Customer", [Projected 12 Month Revenue per Customer],
+        "Order Review Score", [Order Review Score],
+        "Delivered Review Responses", [Delivered Review Responses],
+        "Average Delivery Days", [Average Delivery Days],
+        "Average Promised Days", [Average Promised Days],
+        "Comparable Actual Days", [Comparable Actual Days],
+        "Timeliness Eligible Orders", [Timeliness Eligible Orders],
+        "On Time Orders", [On Time Orders],
+        "Late Orders", [Late Orders],
+        "On Time Delivery Rate", [On Time Delivery Rate],
+        "Late Delivery Rate", [Late Delivery Rate],
+        "Delivered Items", [Delivered Items],
+        "Average Item Price", [Average Item Price],
+        "Item Cohort Review Score", [Item Cohort Review Score],
+        "Item Cohort On Time Rate", [Item Cohort On Time Rate],
+        "Item Cohort Eligible Orders", [Item Cohort Eligible Orders],
+        "Item Cohort Low Scoring Orders", [Item Cohort Low Scoring Orders],
+        "Total Payment Value", [Total Payment Value]
+    ),
+    DATESBETWEEN(dim_date[date_day], DATE(2018, 7, 1), DATE(2018, 7, 31)),
+    TREATAS({"SP"}, dim_location[state])
+)

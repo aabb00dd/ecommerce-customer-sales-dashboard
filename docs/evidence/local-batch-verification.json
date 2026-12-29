@@ -1,0 +1,43 @@
+{
+  "metrics": {
+    "orders": 99441,
+    "delivered_orders": 96478,
+    "delivered_orders_with_items": 96478,
+    "timeliness_eligible": 96470,
+    "on_time_orders": 89936,
+    "average_delivery_days": "12.5582",
+    "average_order_review": "4.1562",
+    "delivered_order_total": "15419773.75",
+    "items": 112650,
+    "delivered_items": 110197,
+    "delivered_revenue": "15419773.75",
+    "payments": 103886,
+    "payment_value": "16008872.12",
+    "review_responses": 99224
+  },
+  "differences": {},
+  "published_batches": [
+    [
+      "2018-10-29",
+      "published"
+    ],
+    [
+      "2018-10-30",
+      "published"
+    ]
+  ],
+  "identical_replay": "skipped",
+  "seller_index_present": true,
+  "dbt_builds": [
+    {
+      "table_models": 11,
+      "data_tests_passed": 73
+    },
+    {
+      "table_models": 11,
+      "data_tests_passed": 73
+    }
+  ],
+  "product_snapshot_rows": 32951,
+  "historical_items_with_observed_product_version": 0
+}

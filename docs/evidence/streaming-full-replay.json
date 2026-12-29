@@ -1,0 +1,17 @@
+{
+  "source": "two replays of the historical Olist orders CSV",
+  "verification": "saved Kafka messages read from earliest offsets with a new checkpoint and isolated database",
+  "postgresql": "17.12 (Debian 17.12-0+deb13u1)",
+  "database_timezone": "Europe/Stockholm",
+  "kafka": "4.1.1",
+  "spark": "4.0.5",
+  "broker_messages": 198882,
+  "bronze_dispositions": {
+    "accepted": 99441,
+    "duplicate": 99441
+  },
+  "dead_letters": 0,
+  "silver_events": 99441,
+  "gold_daily_aggregate_total": 99441,
+  "canonical_batch_orders": 99441
+}

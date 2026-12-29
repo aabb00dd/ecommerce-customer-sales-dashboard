@@ -12,6 +12,11 @@ RUN UV_NO_CACHE=1 uv sync --locked --no-editable
 USER olist
 CMD ["python", "-m", "olist_pipeline.cli", "--help"]
 
+FROM pipeline AS streaming
+USER root
+RUN UV_NO_CACHE=1 uv sync --locked --group streaming --no-editable
+USER olist
+
 FROM pipeline AS orchestrator
 USER root
 ARG AIRFLOW_VERSION=3.1.8

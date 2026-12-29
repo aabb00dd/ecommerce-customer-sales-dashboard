@@ -1,0 +1,29 @@
+version: 2
+snapshots:
+  - name: product_history
+    description: Category versions observed on successive warehouse runs. Historical fixture dates are simulated.
+    columns:
+      - name: product_key
+        description: Natural product identifier from Olist.
+        data_tests: [not_null]
+      - name: product_category
+        description: Published normalized category label at the observation time.
+      - name: dbt_scd_id
+        description: dbt-generated surrogate version key.
+        data_tests: [unique, not_null]
+      - name: dbt_valid_from
+        description: Inclusive UTC warehouse observation time.
+        data_tests: [not_null]
+      - name: dbt_valid_to
+        description: Exclusive end time. A null value identifies the current record.
+models:
+  - name: fact_item_product_asof
+    description: Published line items with the product version known at purchase; items outside recorded history retain null version columns.
+    columns:
+      - name: product_version_key
+        description: Optional surrogate version key for a point-in-time product join.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('product_history')
+                field: dbt_scd_id

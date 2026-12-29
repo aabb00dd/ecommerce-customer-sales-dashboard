@@ -28,13 +28,25 @@ jobs:
           version: "0.13.9"
           python-version: "3.12"
           enable-cache: true
-      - run: uv sync --locked
+      - run: uv sync --locked --group analysis
       - run: uv run --locked ruff check .
       - run: uv run --locked ruff format --check .
-      - run: uv run --locked pytest -m 'not integration'
+      - run: uv run --locked --group analysis pytest -m 'not integration and not streaming'
       - run: uv run --locked python powerbi/validation/check_pbir.py powerbi/Olist.pbip
-      - run: uv run --locked dbt parse --project-dir analytics --profiles-dir analytics
+      - run: uv run --locked python powerbi/validation/measure_reference.py
+      - run: >
+          uv run --locked python scripts/check_doc_links.py README.md
+          docs/{architecture,business-insights,data-dictionary,governance,lineage,operations,product-history,sql-performance,streaming,verification}.md
+          powerbi/validation/README.md
+      - name: Validate dbt and the generated governance documentation
+        run: |
+          uv run --locked dbt parse --project-dir analytics --profiles-dir analytics --vars '{"enable_product_history": true}'
+          output=$(mktemp -d)
+          uv run --locked python scripts/document_lineage.py analytics/target/manifest.json --out "$output"
+          diff -u docs/lineage.md "$output/lineage.md"
+          diff -u docs/data-dictionary.md "$output/data-dictionary.md"
       - run: docker compose config --quiet
+      - run: docker compose --profile streaming config --quiet
       - run: docker compose build pipeline
       - run: docker compose up -d --wait postgres
       - run: docker compose run --rm pipeline pytest -m integration -q
@@ -50,3 +62,19 @@ jobs:
           '
       - if: always()
         run: docker compose --profile orchestration down -v
+
+  streaming:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      POSTGRES_PASSWORD: ${{ github.run_id }}-stream-fixture-only
+      POSTGRES_PORT: "55432"
+      OLIST_STREAMING_INTEGRATION: "1"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: docker compose --profile streaming build streaming
+      - run: docker compose --profile streaming run --rm streaming pytest -m streaming -q
+      - if: always()
+        run: docker compose --profile streaming down -v

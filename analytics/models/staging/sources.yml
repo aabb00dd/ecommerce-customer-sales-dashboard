@@ -1,15 +1,619 @@
 version: 2
 sources:
-  - name: silver
-    schema: silver
-    description: Latest valid typed record per natural key after batch merges. Unresolved dimensions are tracked in dq_relationships.
-    tables:
-      - name: customers
-      - name: products
-      - name: sellers
-      - name: orders
-      - name: order_items
-      - name: order_payments
-      - name: order_reviews
-      - name: geolocation
-      - name: category_translation
+- name: silver
+  schema: silver
+  description: Latest valid typed record per natural key after batch merges. Unresolved dimensions are tracked in dq_relationships.
+  tables:
+  - name: customers
+    description: Typed order-customer identity and normalized customer geography.
+    config:
+      meta:
+        source_file: olist_customers_dataset.csv
+    columns:
+    - name: customer_id
+      description: Source customer ID assigned to an order. Multiple IDs can belong to the same buyer.
+      data_type: text
+      config:
+        meta:
+          classification: pseudonymous
+    - name: customer_unique_id
+      description: Pseudonymous buyer ID used for cross-order customer counts and cohorts.
+      data_type: text
+      config:
+        meta:
+          classification: pseudonymous
+    - name: customer_zip_code_prefix
+      description: Normalized five-character prefix of the source Brazilian postal code.
+      data_type: text
+      config:
+        meta:
+          classification: location
+    - name: customer_city
+      description: Normalized municipality for the source geography.
+      data_type: text
+      config:
+        meta:
+          classification: location
+    - name: customer_state
+      description: Normalized two-letter Brazilian state for the source geography.
+      data_type: text
+      config:
+        meta:
+          classification: location
+    - name: source_batch
+      description: Logical date of the batch that provided the current Silver value.
+      data_type: date
+      config:
+        meta:
+          classification: operational
+    - name: source_row
+      description: One-based Bronze record locator within the source CSV data rows.
+      data_type: bigint
+      config:
+        meta:
+          classification: operational
+  - name: products
+    description: Typed product business key and source category.
+    config:
+      meta:
+        source_file: olist_products_dataset.csv
+    columns:
+    - name: product_id
+      description: Source product business key.
+      data_type: text
+      config:
+        meta:
+          classification: analytical
+    - name: product_category_name
+      description: Portuguese category label from the source.
+      data_type: text
+      config:
+        meta:
+          classification: analytical
+    - name: source_batch
+      description: Logical date of the batch that provided the current Silver value.
+      data_type: date
+      config:
+        meta:
+          classification: operational
+    - name: source_row
+      description: One-based Bronze record locator within the source CSV data rows.
+      data_type: bigint
+      config:
+        meta:
+          classification: operational
+  - name: sellers
+    description: Typed seller business key and normalized seller geography.
+    config:
+      meta:
+        source_file: olist_sellers_dataset.csv
+    columns:
+    - name: seller_id
+      description: Pseudonymous seller business key.
+      data_type: text
+      config:
+        meta:
+          classification: pseudonymous
+    - name: seller_zip_code_prefix
+      description: Normalized five-character prefix of the source Brazilian postal code.
+      data_type: text
+      config:
+        meta:
+          classification: location
+    - name: seller_city
+      description: Normalized municipality for the source geography.
+      data_type: text
+      config:
+        meta:
+          classification: location
+    - name: seller_state
+      description: Normalized two-letter Brazilian state for the source geography.
+      data_type: text
+      config:
+        meta:
+          classification: location
+    - name: source_batch
+      description: Logical date of the batch that provided the current Silver value.
+      data_type: date
+      config:
+        meta:
+          classification: operational
+    - name: source_row
+      description: One-based Bronze record locator within the source CSV data rows.
+      data_type: bigint
+      config:
+        meta:
+          classification: operational
+  - name: orders
+    description: Typed order headers, lifecycle timestamps and status.
+    config:
+      meta:
+        source_file: olist_orders_dataset.csv
+    columns:
+    - name: order_id
+      description: Pseudonymous source order ID. Joins the order to its item, payment and review records.
+      data_type: text
+      config:
+        meta:
+          classification: pseudonymous
+    - name: customer_id
+      description: Source customer ID assigned to an order. Multiple IDs can belong to the same buyer.
+      data_type: text
+      config:
+        meta:
+          classification: pseudonymous
+    - name: order_status
+      description: Normalized source order status. Revenue KPIs use delivered orders.
+      data_type: text
+      config:
+        meta:
+          classification: analytical
+    - name: order_purchase_timestamp
+      description: Historical merchant-local purchase timestamp without a time zone.
+      data_type: timestamp without time zone
+      config:
+        meta:
+          classification: analytical
+    - name: order_approved_at
+      description: Historical timestamp when the order was approved, when available.
+      data_type: timestamp without time zone
+      config:
+        meta:
+          classification: analytical
+    - name: order_delivered_carrier_date
+      description: Historical timestamp of handoff to the carrier, when available.
+      data_type: timestamp without time zone
+      config:
+        meta:
+          classification: analytical
+    - name: order_delivered_customer_date
+      description: Historical timestamp of delivery, when available.
+      data_type: timestamp without time zone
+      config:
+        meta:
+          classification: analytical
+    - name: order_estimated_delivery_date
+      description: Estimated delivery timestamp from the source. Reliability compares its calendar date.
+      data_type: timestamp without time zone
+      config:
+        meta:
+          classification: analytical
+    - name: source_batch
+      description: Logical date of the batch that provided the current Silver value.
+      data_type: date
+      config:
+        meta:
+          classification: operational
+    - name: source_row
+      description: One-based Bronze record locator within the source CSV data rows.
+      data_type: bigint
+      config:
+        meta:
+          classification: operational
+  - name: order_items
+    description: Typed item sequence, price, freight and seller and product references.
+    config:
+      meta:
+        source_file: olist_order_items_dataset.csv
+    columns:
+    - name: order_id
+      description: Pseudonymous source order ID. Joins the order to its item, payment and review records.
+      data_type: text
+      config:
+        meta:
+          classification: pseudonymous
+    - name: order_item_id
+      description: Source line-item sequence within the order.
+      data_type: integer
+      config:
+        meta:
+          classification: analytical
+    - name: product_id
+      description: Source product business key.
+      data_type: text
+      config:
+        meta:
+          classification: analytical
+    - name: seller_id
+      description: Pseudonymous seller business key.
+      data_type: text
+      config:
+        meta:
+          classification: pseudonymous
+    - name: shipping_limit_date
+      description: Source seller shipment deadline, when available.
+      data_type: timestamp without time zone
+      config:
+        meta:
+          classification: analytical
+    - name: price
+      description: Line-item price in BRL before freight.
+      data_type: numeric
+      config:
+        meta:
+          classification: financial
+    - name: freight_value
+      description: Line-item freight in BRL.
+      data_type: numeric
+      config:
+        meta:
+          classification: financial
+    - name: source_batch
+      description: Logical date of the batch that provided the current Silver value.
+      data_type: date
+      config:
+        meta:
+          classification: operational
+    - name: source_row
+      description: One-based Bronze record locator within the source CSV data rows.
+      data_type: bigint
+      config:
+        meta:
+          classification: operational
+  - name: order_payments
+    description: Typed payment sequences, payment methods and installment counts.
+    config:
+      meta:
+        source_file: olist_order_payments_dataset.csv
+    columns:
+    - name: order_id
+      description: Pseudonymous source order ID. Joins the order to its item, payment and review records.
+      data_type: text
+      config:
+        meta:
+          classification: pseudonymous
+    - name: payment_sequential
+      description: Source payment sequence within the order.
+      data_type: integer
+      config:
+        meta:
+          classification: financial
+    - name: payment_type
+      description: Normalized payment method reported by the source.
+      data_type: text
+      config:
+        meta:
+          classification: financial
+    - name: payment_installments
+      description: Nonnegative source installment count.
+      data_type: integer
+      config:
+        meta:
+          classification: financial
+    - name: payment_value
+      description: Value in BRL of the individual payment or the sum in the reconciliation row.
+      data_type: numeric
+      config:
+        meta:
+          classification: financial
+    - name: source_batch
+      description: Logical date of the batch that provided the current Silver value.
+      data_type: date
+      config:
+        meta:
+          classification: operational
+    - name: source_row
+      description: One-based Bronze record locator within the source CSV data rows.
+      data_type: bigint
+      config:
+        meta:
+          classification: operational
+  - name: order_reviews
+    description: Typed review IDs, scores and dates. Free text is retained only in Bronze.
+    config:
+      meta:
+        source_file: olist_order_reviews_dataset.csv
+    columns:
+    - name: order_id
+      description: Pseudonymous source order ID. Joins the order to its item, payment and review records.
+      data_type: text
+      config:
+        meta:
+          classification: pseudonymous
+    - name: review_id
+      description: Pseudonymous review response ID, unique within an order.
+      data_type: text
+      config:
+        meta:
+          classification: pseudonymous
+    - name: review_score
+      description: Individual review response on a one-to-five scale.
+      data_type: integer
+      config:
+        meta:
+          classification: analytical
+    - name: review_creation_date
+      description: Source timestamp when the review form was generated.
+      data_type: timestamp without time zone
+      config:
+        meta:
+          classification: analytical
+    - name: review_answer_timestamp
+      description: Source timestamp when the review was submitted.
+      data_type: timestamp without time zone
+      config:
+        meta:
+          classification: analytical
+    - name: source_batch
+      description: Logical date of the batch that provided the current Silver value.
+      data_type: date
+      config:
+        meta:
+          classification: operational
+    - name: source_row
+      description: One-based Bronze record locator within the source CSV data rows.
+      data_type: bigint
+      config:
+        meta:
+          classification: operational
+  - name: geolocation
+    description: Typed coordinate observations used to derive location centroids.
+    config:
+      meta:
+        source_file: olist_geolocation_dataset.csv
+    columns:
+    - name: geolocation_zip_code_prefix
+      description: Normalized five-character prefix of the source Brazilian postal code.
+      data_type: text
+      config:
+        meta:
+          classification: location
+    - name: geolocation_lat
+      description: Source latitude in decimal degrees, within geographic bounds.
+      data_type: numeric
+      config:
+        meta:
+          classification: location
+    - name: geolocation_lng
+      description: Source longitude in decimal degrees, within geographic bounds.
+      data_type: numeric
+      config:
+        meta:
+          classification: location
+    - name: geolocation_city
+      description: Normalized municipality for the source geography.
+      data_type: text
+      config:
+        meta:
+          classification: location
+    - name: geolocation_state
+      description: Normalized two-letter Brazilian state for the source geography.
+      data_type: text
+      config:
+        meta:
+          classification: location
+    - name: observation_id
+      description: Deterministic key used to deduplicate a validated geographic observation.
+      data_type: text
+      config:
+        meta:
+          classification: analytical
+    - name: source_batch
+      description: Logical date of the batch that provided the current Silver value.
+      data_type: date
+      config:
+        meta:
+          classification: operational
+    - name: source_row
+      description: One-based Bronze record locator within the source CSV data rows.
+      data_type: bigint
+      config:
+        meta:
+          classification: operational
+  - name: category_translation
+    description: Portuguese-to-English product category lookup.
+    config:
+      meta:
+        source_file: product_category_name_translation.csv
+    columns:
+    - name: product_category_name
+      description: Portuguese category label from the source.
+      data_type: text
+      config:
+        meta:
+          classification: analytical
+    - name: product_category_name_english
+      description: English category label from the source translation.
+      data_type: text
+      config:
+        meta:
+          classification: analytical
+    - name: source_batch
+      description: Logical date of the batch that provided the current Silver value.
+      data_type: date
+      config:
+        meta:
+          classification: operational
+    - name: source_row
+      description: One-based Bronze record locator within the source CSV data rows.
+      data_type: bigint
+      config:
+        meta:
+          classification: operational
+- name: published_gold
+  schema: gold
+  description: Published dimensional tables read by the optional product history workflow.
+  tables:
+  - name: dim_products
+    description: Current English category label per product business key.
+    columns:
+    - name: product_key
+      description: Warehouse product business key.
+      data_type: text
+      config:
+        meta:
+          classification: analytical
+    - name: product_category
+      description: Normalized English label, falling back to the source label or unknown.
+      data_type: text
+      config:
+        meta:
+          classification: analytical
+  - name: fact_order_items
+    description: One row per order and item sequence in the published release.
+    columns:
+    - name: order_id
+      description: Pseudonymous source order ID. Joins the order to its item, payment and review records.
+      data_type: text
+      config:
+        meta:
+          classification: pseudonymous
+    - name: order_item_id
+      description: Source line-item sequence within the order.
+      data_type: integer
+      config:
+        meta:
+          classification: analytical
+    - name: product_key
+      description: Warehouse product business key.
+      data_type: text
+      config:
+        meta:
+          classification: analytical
+    - name: seller_key
+      description: Warehouse copy of the pseudonymous seller ID.
+      data_type: text
+      config:
+        meta:
+          classification: pseudonymous
+    - name: customer_key
+      description: Warehouse copy of the pseudonymous source customer ID assigned to an order.
+      data_type: text
+      config:
+        meta:
+          classification: pseudonymous
+    - name: location_key
+      description: Hash of the normalized zip prefix, city and state used for geography joins.
+      data_type: text
+      config:
+        meta:
+          classification: location
+    - name: order_date
+      description: Calendar date of the order purchase in source merchant time.
+      data_type: date
+      config:
+        meta:
+          classification: analytical
+    - name: order_status
+      description: Normalized source order status. Revenue KPIs use delivered orders.
+      data_type: text
+      config:
+        meta:
+          classification: analytical
+    - name: shipping_limit_date
+      description: Source seller shipment deadline, when available.
+      data_type: timestamp without time zone
+      config:
+        meta:
+          classification: analytical
+    - name: price
+      description: Line-item price in BRL before freight.
+      data_type: numeric
+      config:
+        meta:
+          classification: financial
+    - name: freight_value
+      description: Line-item freight in BRL.
+      data_type: numeric
+      config:
+        meta:
+          classification: financial
+    - name: item_revenue
+      description: Line-item price plus freight in BRL.
+      data_type: numeric
+      config:
+        meta:
+          classification: financial
+  - name: fact_orders
+    description: One published order per business key, with the original purchase timestamp.
+    columns:
+    - name: order_id
+      description: Pseudonymous source order ID. Joins the order to its item, payment and review records.
+      data_type: text
+      config:
+        meta:
+          classification: pseudonymous
+    - name: customer_key
+      description: Warehouse copy of the pseudonymous source customer ID assigned to an order.
+      data_type: text
+      config:
+        meta:
+          classification: pseudonymous
+    - name: location_key
+      description: Hash of the normalized zip prefix, city and state used for geography joins.
+      data_type: text
+      config:
+        meta:
+          classification: location
+    - name: order_date
+      description: Calendar date of the order purchase in source merchant time.
+      data_type: date
+      config:
+        meta:
+          classification: analytical
+    - name: order_status
+      description: Normalized source order status. Revenue KPIs use delivered orders.
+      data_type: text
+      config:
+        meta:
+          classification: analytical
+    - name: order_purchase_timestamp
+      description: Historical merchant-local purchase timestamp without a time zone.
+      data_type: timestamp without time zone
+      config:
+        meta:
+          classification: analytical
+    - name: order_approved_at
+      description: Historical timestamp when the order was approved, when available.
+      data_type: timestamp without time zone
+      config:
+        meta:
+          classification: analytical
+    - name: order_delivered_carrier_date
+      description: Historical timestamp of handoff to the carrier, when available.
+      data_type: timestamp without time zone
+      config:
+        meta:
+          classification: analytical
+    - name: order_delivered_customer_date
+      description: Historical timestamp of delivery, when available.
+      data_type: timestamp without time zone
+      config:
+        meta:
+          classification: analytical
+    - name: order_estimated_delivery_date
+      description: Estimated delivery timestamp from the source. Reliability compares its calendar date.
+      data_type: timestamp without time zone
+      config:
+        meta:
+          classification: analytical
+    - name: item_count
+      description: Number of valid resolved line items on the order.
+      data_type: bigint
+      config:
+        meta:
+          classification: analytical
+    - name: item_total
+      description: Order total in BRL from item price plus freight, with zero for orders without items.
+      data_type: numeric
+      config:
+        meta:
+          classification: financial
+    - name: delivery_days
+      description: Elapsed days for delivered orders with valid purchase and delivery timestamps.
+      data_type: numeric
+      config:
+        meta:
+          classification: analytical
+    - name: delivered_on_time
+      description: Calendar-date delivery flag for eligible orders. A null is ineligible.
+      data_type: boolean
+      config:
+        meta:
+          classification: analytical
+    - name: order_review_score
+      description: Arithmetic mean of valid review scores for an order.
+      data_type: numeric
+      config:
+        meta:
+          classification: analytical

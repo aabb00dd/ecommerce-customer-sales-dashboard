@@ -1,0 +1,315 @@
+{
+  "release": "2018-10-30-20261226T170347482408Z",
+  "kpis": {
+    "total_orders": 99441,
+    "delivered_orders": 96478,
+    "delivered_items": 110197,
+    "delivered_revenue_brl": "15419773.750000",
+    "eligible_deliveries": 96470,
+    "on_time_rate": 0.9322690992018244
+  },
+  "reviews": {
+    "on_time_n": 89443,
+    "late_n": 6381,
+    "on_time_mean": 4.290589164786512,
+    "late_mean": 2.2718225983388183,
+    "on_time_minus_late": 2.018766566447694,
+    "difference_ci95": [
+      1.9794849128434948,
+      2.058048220051893
+    ],
+    "welch_p": "<1e-300",
+    "cohen_d": 1.7096133157701943,
+    "reviewed_eligible_orders": 95824,
+    "excluded_eligible_orders": 646,
+    "spearman_delivery_days_vs_score": -0.23480054753086033,
+    "spearman_p": "<1e-300",
+    "adjusted_late_score_difference": -1.9527243235943397,
+    "adjusted_ci95": [
+      -1.9927851631517897,
+      -1.9126634840368897
+    ],
+    "adjusted_p": "<1e-300",
+    "buyer_clusters": 92747,
+    "adjusted_r_squared": 0.16073010744426386
+  },
+  "retention": {
+    "m1_repeat_buyers": 389,
+    "m1_eligible_buyers": 81001,
+    "m1_rate": 0.004802409846792015,
+    "repeat_90d_buyers": 1626,
+    "repeat_90d_eligible_buyers": 69406,
+    "repeat_90d_rate": 0.023427369391695242
+  },
+  "regional_reliability": [
+    {
+      "state": "CE",
+      "eligible": 1279,
+      "on_time": 0.8623924941360438,
+      "ci95": [
+        0.8424250710421638,
+        0.8801895541915604
+      ]
+    },
+    {
+      "state": "BA",
+      "eligible": 3256,
+      "on_time": 0.8783783783783784,
+      "ci95": [
+        0.8667035509165139,
+        0.8891614293673421
+      ]
+    },
+    {
+      "state": "RJ",
+      "eligible": 12350,
+      "on_time": 0.8789473684210526,
+      "ci95": [
+        0.8730763698912779,
+        0.8845826976303407
+      ]
+    },
+    {
+      "state": "ES",
+      "eligible": 1995,
+      "on_time": 0.8927318295739348,
+      "ci95": [
+        0.8783899854123384,
+        0.9055641361539221
+      ]
+    },
+    {
+      "state": "PE",
+      "eligible": 1593,
+      "on_time": 0.903954802259887,
+      "ci95": [
+        0.8884983747713584,
+        0.9174676733236606
+      ]
+    },
+    {
+      "state": "SC",
+      "eligible": 3546,
+      "on_time": 0.9179357021996616,
+      "ci95": [
+        0.9084433785738631,
+        0.9265234880829597
+      ]
+    },
+    {
+      "state": "GO",
+      "eligible": 1957,
+      "on_time": 0.9345937659683189,
+      "ci95": [
+        0.9227659996629305,
+        0.9447187183637018
+      ]
+    },
+    {
+      "state": "RS",
+      "eligible": 5344,
+      "on_time": 0.9391841317365269,
+      "ci95": [
+        0.9324555461373611,
+        0.9452817682809163
+      ]
+    },
+    {
+      "state": "DF",
+      "eligible": 2080,
+      "on_time": 0.9432692307692307,
+      "ci95": [
+        0.9324863860376879,
+        0.9524177856278345
+      ]
+    },
+    {
+      "state": "MG",
+      "eligible": 11354,
+      "on_time": 0.9542892372732077,
+      "ci95": [
+        0.9502914698732268,
+        0.9579797044869698
+      ]
+    },
+    {
+      "state": "SP",
+      "eligible": 40494,
+      "on_time": 0.9550550698868968,
+      "ci95": [
+        0.9529936036622786,
+        0.9570302068036236
+      ]
+    },
+    {
+      "state": "PR",
+      "eligible": 4923,
+      "on_time": 0.9595774933983343,
+      "ci95": [
+        0.9537080972295833,
+        0.9647302243240232
+      ]
+    }
+  ],
+  "top_categories": [
+    {
+      "category": "health_beauty",
+      "revenue_brl": "1412089.530000"
+    },
+    {
+      "category": "watches_gifts",
+      "revenue_brl": "1264333.120000"
+    },
+    {
+      "category": "bed_bath_table",
+      "revenue_brl": "1225209.260000"
+    },
+    {
+      "category": "sports_leisure",
+      "revenue_brl": "1118256.910000"
+    },
+    {
+      "category": "computers_accessories",
+      "revenue_brl": "1032723.770000"
+    }
+  ],
+  "category_reliability": [
+    {
+      "category": "office_furniture",
+      "eligible_orders": 1254,
+      "on_time": 0.919457735247209
+    },
+    {
+      "category": "baby",
+      "eligible_orders": 2809,
+      "on_time": 0.9195443218227127
+    },
+    {
+      "category": "electronics",
+      "eligible_orders": 2517,
+      "on_time": 0.9237187127532777
+    },
+    {
+      "category": "health_beauty",
+      "eligible_orders": 8647,
+      "on_time": 0.9249450676535215
+    },
+    {
+      "category": "bed_bath_table",
+      "eligible_orders": 9272,
+      "on_time": 0.9256902502157032
+    },
+    {
+      "category": "watches_gifts",
+      "eligible_orders": 5493,
+      "on_time": 0.9260877480429638
+    },
+    {
+      "category": "auto",
+      "eligible_orders": 3809,
+      "on_time": 0.9270149645576267
+    },
+    {
+      "category": "unknown",
+      "eligible_orders": 1392,
+      "on_time": 0.9274425287356322
+    },
+    {
+      "category": "furniture_decor",
+      "eligible_orders": 6307,
+      "on_time": 0.9288092595528777
+    },
+    {
+      "category": "telephony",
+      "eligible_orders": 4093,
+      "on_time": 0.928903005130711
+    },
+    {
+      "category": "sports_leisure",
+      "eligible_orders": 7529,
+      "on_time": 0.9342542170274937
+    },
+    {
+      "category": "perfumery",
+      "eligible_orders": 3086,
+      "on_time": 0.9345430978613092
+    },
+    {
+      "category": "stationery",
+      "eligible_orders": 2264,
+      "on_time": 0.9346289752650176
+    },
+    {
+      "category": "garden_tools",
+      "eligible_orders": 3448,
+      "on_time": 0.9347447795823666
+    },
+    {
+      "category": "toys",
+      "eligible_orders": 3803,
+      "on_time": 0.936103076518538
+    },
+    {
+      "category": "computers_accessories",
+      "eligible_orders": 6529,
+      "on_time": 0.9361311073671312
+    },
+    {
+      "category": "consoles_games",
+      "eligible_orders": 1018,
+      "on_time": 0.9390962671905697
+    },
+    {
+      "category": "cool_stuff",
+      "eligible_orders": 3559,
+      "on_time": 0.9409946614217477
+    },
+    {
+      "category": "fashion_bags_accessories",
+      "eligible_orders": 1820,
+      "on_time": 0.9439560439560439
+    },
+    {
+      "category": "housewares",
+      "eligible_orders": 5743,
+      "on_time": 0.9463694932961867
+    },
+    {
+      "category": "pet_shop",
+      "eligible_orders": 1688,
+      "on_time": 0.9490521327014217
+    },
+    {
+      "category": "luggage_accessories",
+      "eligible_orders": 1019,
+      "on_time": 0.956820412168793
+    }
+  ],
+  "seller_concentration": {
+    "seller_count": 2970,
+    "top_seller_share": 0.016018851119654075,
+    "top_ten_share": 0.1292596780157037
+  },
+  "monthly_delivered_revenue_brl": {
+    "2017-01": 127482.37,
+    "2017-02": 271239.32,
+    "2017-03": 414330.95,
+    "2017-04": 390812.4,
+    "2017-05": 566851.4,
+    "2017-06": 490050.37,
+    "2017-07": 566299.08,
+    "2017-08": 645832.36,
+    "2017-09": 701077.49,
+    "2017-10": 751117.01,
+    "2017-11": 1153364.2,
+    "2017-12": 843078.29,
+    "2018-01": 1077887.46,
+    "2018-02": 966168.41,
+    "2018-03": 1120598.24,
+    "2018-04": 1132878.93,
+    "2018-05": 1128774.52,
+    "2018-06": 1011978.29,
+    "2018-07": 1027807.28
+  },
+  "peak_month": "2017-11"
+}
