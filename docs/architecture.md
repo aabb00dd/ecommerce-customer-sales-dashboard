@@ -4,6 +4,10 @@
 flowchart LR
     Source["Nine original Olist CSVs"] --> Land["Python landing and SHA-256 manifest"]
     Source --> Replay["Historical replay inbox"]
+    Source -. simulated order events .-> Kafka["Kafka / optional historical replay"]
+    Kafka --> Stream["Spark checkpoints, Bronze offsets, Silver deduplication"]
+    Stream --> Simulated["Simulated Gold daily activity"]
+    Stream --> DLQ["Dead-letter outbox and Kafka topic"]
     Replay --> Airflow["Airflow daily schedule and retries"]
     Airflow --> Land
     Land --> Bronze["Bronze Parquet, one immutable folder per batch"]
@@ -17,6 +21,7 @@ flowchart LR
     DBT --> Gold["Gold tested dimensional tables"]
     DBT --> Ops
     Gold --> BI["Power BI semantic model and report pages"]
+    Gold -. category observations .-> History["dbt product snapshot and point-in-time item table"]
     Gold --> Export["Consistent Gold Parquet export"]
     Bronze -. archive .-> ADLS["Azure ADLS Gen2"]
     Silver -. archive .-> ADLS
@@ -26,6 +31,8 @@ flowchart LR
 ```
 
 The managed database profile keeps the PostgreSQL data contract and changes the hosting and connection configuration. The checked-in Fabric path reads a versioned Gold Parquet export from ADLS Gen2, checks the release manifest and table counts, and writes Delta tables. The dotted links show deployment options. [Cloud reproduction](azure-fabric.md) · [Managed cloud deployment record](managed-cloud-results.md)
+
+Kafka reuses the Olist order key and lands its messages in the independent `olist_stream` medallion tables. The optional product snapshot acquires the batch publication lock and writes a separate history table so a later Gold publication remains independent. [Streaming contract](streaming.md) · [Product history](product-history.md) · [Governance](governance.md) · [Generated dbt lineage](lineage.md)
 
 ```mermaid
 erDiagram

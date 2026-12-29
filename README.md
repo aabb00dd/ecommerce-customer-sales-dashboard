@@ -7,13 +7,17 @@ The project takes nine source CSVs through incremental ingestion, data quality c
 ```mermaid
 flowchart LR
     Olist["Olist CSVs or dated inbox"] --> Bronze["Bronze / immutable Parquet"]
+    Olist -. historical orders .-> Kafka["Optional simulated replay / Kafka KRaft"]
+    Kafka --> Stream["Spark Structured Streaming / separate medallion path"]
     Bronze --> Spark["PySpark quality checks"]
     Spark --> Silver["Silver / Parquet and PostgreSQL upserts"]
     Silver --> dbt["dbt / PostgreSQL models and tests"]
     Flexible["Azure Database for PostgreSQL Flexible Server"] -. managed database profile .-> dbt
     dbt --> Gold["Gold / PostgreSQL star schema"]
     Gold --> PBI["Power BI semantic model"]
+    Gold -. observed category versions .-> History["dbt SCD Type 2 snapshot and temporal item model"]
     Gold --> Export["Versioned Gold Parquet release"]
+    Export --> Statistics["Reproducible business analysis"]
     Export --> ADLS["Azure Data Lake Storage Gen2"]
     ADLS -. Lakehouse shortcut and notebook .-> Fabric["Microsoft Fabric / Delta Lakehouse"]
     Fabric -. SQL analytics endpoint .-> PBI
@@ -25,11 +29,12 @@ flowchart LR
 
 | Layer | Technologies |
 |---|---|
-| Ingestion and transformation | Python, PySpark, Parquet |
-| Warehouse and data quality | PostgreSQL, dbt, Azure Database for PostgreSQL Flexible Server for the managed database profile |
+| Ingestion and transformation | Python, PySpark, Parquet, Kafka KRaft and Spark Structured Streaming |
+| Warehouse and data quality | PostgreSQL, dbt models, data tests and SCD Type 2 snapshots, Azure Database for PostgreSQL Flexible Server for the managed database profile |
 | Orchestration and packaging | Airflow, Docker Compose, GitHub Actions |
 | Cloud infrastructure and storage | Bicep, Azure Virtual Machines, ADLS Gen2, Microsoft Entra managed identity |
 | Lakehouse and reporting | Microsoft Fabric notebooks, Delta Lakehouse and SQL analytics endpoint, Power BI PBIP and TMDL |
+| Statistical analysis | pandas, NumPy, SciPy, statsmodels and Matplotlib |
 
 The [verification record](docs/verification.md) identifies which paths were exercised and what the evidence covers.
 
@@ -51,6 +56,18 @@ The reconciliation reruns independent CSV calculations and compares the totals w
 
 For a new replay, follow the [incremental and Airflow instructions](docs/operations.md). Scheduled work consumes ready folders. The pipeline can also accept a manual batch, retry a checkpoint or take an older backfill. The [architecture and dimensional model](docs/architecture.md) define every table's grain, relationships, quality rules and release behavior.
 
+## Optional streaming and product history
+
+The [Kafka streaming guide](docs/streaming.md) starts a local KRaft broker and replays the historical orders CSV. Spark persists Bronze offsets, deduplicates Silver order events, routes invalid and late events to a dead-letter topic, and aggregates the simulation in its own Gold view. The batch Gold tables remain the Power BI source.
+
+The [product history guide](docs/product-history.md) captures category versions with a dbt snapshot and shows how to join an item to an observed version at purchase time. Run it after publishing Gold with `docker compose run --rm pipeline python -m olist_pipeline.history`.
+
+The [data dictionary](docs/data-dictionary.md), [generated dbt lineage](docs/lineage.md) and [governance guide](docs/governance.md) describe field meanings, access, retention and source traceability.
+
+## SQL performance
+
+The covering partial index for delivered sellers cut median execution time for the measured seller-month trend from 0.570 ms to 0.081 ms. The full seller ranking still used a sequential scan. [Benchmark method and plans](docs/sql-performance.md)
+
 ## Verified business results
 
 | KPI | Full Olist snapshot |
@@ -66,11 +83,13 @@ For a new replay, follow the [incremental and Airflow instructions](docs/operati
 
 São Paulo led delivered revenue at R$5.77 million, and health and beauty led product categories at R$1.41 million. November 2017 was the highest-revenue month at R$1.15 million. Reviewed on-time orders averaged 4.29 out of 5, compared with 2.27 for reviewed late orders. The difference is observational. The [verification record](docs/verification.md) explains the reconciliation and the adjustment from the archived workbook.
 
+The [current business insights report](docs/business-insights.md) includes cohort retention, revenue trends, delivery confidence intervals, review-score effect sizes and an adjusted regression. It links the measured results to operational recommendations and includes the code and charts.
+
 ## Power BI report
 
 Explore executive results, customer behavior, delivery performance, and product and seller rankings in four report pages. Synchronized date and customer-state slicers scope the analysis. Product and seller drill-through pages show individual delivered items, monthly revenue, and distinct-order review measures.
 
-The version-controlled PBIP uses enhanced PBIR pages and a TMDL semantic model over PostgreSQL Gold. The repository owner opened the project in Windows Power BI Desktop and approved the design. All nine benchmark KPIs matched an independent Gold check. The validation record lists the live interaction and DAX checks that still need to be run. [Power BI project](powerbi/Olist.pbip) · [Connect and reproduce](powerbi/README.md) · [Validation results](powerbi/validation/README.md)
+The version-controlled PBIP uses enhanced PBIR pages and a TMDL semantic model over PostgreSQL Gold. The repository owner opened the project in Windows Power BI Desktop and approved the design. The nine benchmark KPIs matched a Gold check. The validation record includes a query that covers all 31 declared DAX measures, expected values under date and state filters, and the remaining Windows interaction and refresh checks. [Power BI project](powerbi/Olist.pbip) · [Connect and reproduce](powerbi/README.md) · [Validation results](powerbi/validation/README.md)
 
 ![Executive Overview in Power BI Desktop showing delivered revenue, order counts, and monthly sales growth](powerbi/screenshots/executive-overview.png)
 
@@ -87,14 +106,16 @@ The archived Spain Central VM run processed 99,441 marketplace orders, reconcile
 ## Tests
 
 ```sh
-uv sync --locked
+uv sync --locked --group analysis
 uv run --locked ruff check .
 uv run --locked ruff format --check .
-uv run --locked pytest -m 'not integration'
+uv run --locked --group analysis pytest -m 'not integration and not streaming'
 docker compose run --rm -e OLIST_INTEGRATION=1 pipeline pytest -m integration -q
+docker compose --profile streaming run --rm -e OLIST_STREAMING_INTEGRATION=1 \
+  streaming pytest -m streaming -q
 ```
 
-The integration fixture tests partial and repeated batches, distinct item, payment and review grain, freshness precedence, late-arriving parents, failure recovery after the Silver commit, historical backfills and KPI reconciliation. GitHub Actions also parses dbt, validates Compose and builds the pipeline image. See the [commands for dbt documentation and operations](docs/operations.md).
+The integration tests exercise batch publication and retries, product history changes and temporal joins, and Kafka offset recovery with duplicates and late or invalid inputs. GitHub Actions also checks documentation, dbt lineage, statistical helpers, Power BI definitions and Compose, then imports the Airflow DAG. See the [verification record](docs/verification.md) for the observed results.
 
 ## Engineering decisions and scope
 

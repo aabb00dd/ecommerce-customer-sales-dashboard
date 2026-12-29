@@ -1,7 +1,10 @@
 import csv
+import uuid
 from pathlib import Path
 
+import psycopg
 import pytest
+from psycopg import sql
 
 from olist_pipeline.contracts import TABLES
 
@@ -73,3 +76,18 @@ def snapshot(tmp_path):
         ("late", "review1", 5, "2018-01-11", "2018-01-12"),
     )
     return root
+
+
+@pytest.fixture
+def database(monkeypatch, tmp_path):
+    name = f"olist_test_{uuid.uuid4().hex[:12]}"
+    # Isolate test input, warehouse schemas and dbt output from developer state.
+    with psycopg.connect(autocommit=True) as admin:
+        admin.execute(sql.SQL("create database {}").format(sql.Identifier(name)))
+        monkeypatch.setenv("PGDATABASE", name)
+        monkeypatch.setenv("DBT_LOG_PATH", str(tmp_path / "logs"))
+        monkeypatch.setenv("DBT_TARGET_PATH", str(tmp_path / "dbt"))
+        monkeypatch.delenv("OLIST_ALERT_WEBHOOK", raising=False)
+        with psycopg.connect(autocommit=True) as connection:
+            yield connection
+        admin.execute(sql.SQL("drop database {}").format(sql.Identifier(name)))

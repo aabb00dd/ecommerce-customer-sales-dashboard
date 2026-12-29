@@ -4,12 +4,27 @@ models:
     description: "One row per Olist customer ID; use customer_unique_id to count people across orders."
     columns:
       - name: customer_unique_id
+        description: Pseudonymous buyer ID used for cross-order customer counts and cohorts.
+        data_type: text
+        config:
+          meta:
+            classification: pseudonymous
         data_tests:
           - not_null
       - name: customer_segment
+        description: Segment computed from the buyer’s historical delivered-order count.
+        data_type: text
+        config:
+          meta:
+            classification: analytical
         data_tests:
           - not_null
       - name: customer_key
+        description: Warehouse copy of the pseudonymous source customer ID assigned to an order.
+        data_type: text
+        config:
+          meta:
+            classification: pseudonymous
         data_tests:
           - not_null
           - unique
@@ -17,9 +32,19 @@ models:
     description: "One row per Olist product; translated, source, or unknown category."
     columns:
       - name: product_category
+        description: Normalized English label, falling back to the source label or unknown.
+        data_type: text
+        config:
+          meta:
+            classification: analytical
         data_tests:
           - not_null
       - name: product_key
+        description: Warehouse product business key.
+        data_type: text
+        config:
+          meta:
+            classification: analytical
         data_tests:
           - not_null
           - unique
@@ -27,6 +52,11 @@ models:
     description: "One row per seller with seller city, state and location reference."
     columns:
       - name: location_key
+        description: Hash of the normalized zip prefix, city and state used for geography joins.
+        data_type: text
+        config:
+          meta:
+            classification: location
         data_tests:
           - not_null
           - relationships:
@@ -34,39 +64,139 @@ models:
                 to: ref('dim_location')
                 field: location_key
       - name: seller_key
+        description: Warehouse copy of the pseudonymous seller ID.
+        data_type: text
+        config:
+          meta:
+            classification: pseudonymous
         data_tests:
           - not_null
           - unique
+      - name: city
+        description: Normalized municipality name.
+        data_type: text
+        config:
+          meta:
+            classification: location
+      - name: state
+        description: Two-letter Brazilian state abbreviation.
+        data_type: text
+        config:
+          meta:
+            classification: location
   - name: dim_location
     description: "One row per observed Brazilian zip prefix, normalized city and state."
     columns:
       - name: zip_prefix
+        description: Five-character Brazilian postal code prefix, padded with leading zeros.
+        data_type: text
+        config:
+          meta:
+            classification: location
         data_tests:
           - not_null
       - name: city
+        description: Normalized municipality name.
+        data_type: text
+        config:
+          meta:
+            classification: location
         data_tests:
           - not_null
       - name: state
+        description: Two-letter Brazilian state abbreviation.
+        data_type: text
+        config:
+          meta:
+            classification: location
         data_tests:
           - not_null
       - name: location_key
+        description: Hash of the normalized zip prefix, city and state used for geography joins.
+        data_type: text
+        config:
+          meta:
+            classification: location
         data_tests:
           - not_null
           - unique
+      - name: country
+        description: Country of the normalized location.
+        data_type: text
+        config:
+          meta:
+            classification: analytical
+      - name: latitude
+        description: Latitude averaged over distinct valid observations for the location.
+        data_type: numeric
+        config:
+          meta:
+            classification: location
+      - name: longitude
+        description: Longitude averaged over distinct valid observations for the location.
+        data_type: numeric
+        config:
+          meta:
+            classification: location
   - name: dim_date
     description: "One row per calendar day across complete order calendar years."
     columns:
       - name: year_month
+        description: Year and month label for reporting and chronological grouping.
+        data_type: text
+        config:
+          meta:
+            classification: analytical
         data_tests:
           - not_null
       - name: date_day
+        description: Individual calendar date in the continuous date dimension.
+        data_type: date
+        config:
+          meta:
+            classification: analytical
         data_tests:
           - not_null
           - unique
+      - name: year
+        description: Calendar year.
+        data_type: integer
+        config:
+          meta:
+            classification: analytical
+      - name: quarter
+        description: Calendar quarter number.
+        data_type: integer
+        config:
+          meta:
+            classification: analytical
+      - name: month_number
+        description: Calendar month number.
+        data_type: integer
+        config:
+          meta:
+            classification: analytical
+      - name: month_start
+        description: First calendar day of the month.
+        data_type: date
+        config:
+          meta:
+            classification: analytical
+      - name: weekday_number
+        description: ISO weekday number with Monday equal to 1.
+        data_type: integer
+        config:
+          meta:
+            classification: analytical
   - name: fact_orders
     description: "One row per order with resolved customer, across all statuses."
     columns:
       - name: customer_key
+        description: Warehouse copy of the pseudonymous source customer ID assigned to an order.
+        data_type: text
+        config:
+          meta:
+            classification: pseudonymous
         data_tests:
           - not_null
           - relationships:
@@ -74,6 +204,11 @@ models:
                 to: ref('dim_customers')
                 field: customer_key
       - name: location_key
+        description: Hash of the normalized zip prefix, city and state used for geography joins.
+        data_type: text
+        config:
+          meta:
+            classification: location
         data_tests:
           - not_null
           - relationships:
@@ -81,6 +216,11 @@ models:
                 to: ref('dim_location')
                 field: location_key
       - name: order_date
+        description: Calendar date of the order purchase in source merchant time.
+        data_type: date
+        config:
+          meta:
+            classification: analytical
         data_tests:
           - not_null
           - relationships:
@@ -88,22 +228,96 @@ models:
                 to: ref('dim_date')
                 field: date_day
       - name: order_status
+        description: Normalized source order status. Revenue KPIs use delivered orders.
+        data_type: text
+        config:
+          meta:
+            classification: analytical
         data_tests:
           - not_null
           - accepted_values:
               arguments:
                 values: [approved, canceled, created, delivered, invoiced, processing, shipped, unavailable]
       - name: item_total
+        description: Order total in BRL from item price plus freight, with zero for orders without items.
+        data_type: numeric
+        config:
+          meta:
+            classification: financial
         data_tests:
           - not_null
       - name: order_id
+        description: Pseudonymous source order ID. Joins the order to its item, payment and review records.
+        data_type: text
+        config:
+          meta:
+            classification: pseudonymous
         data_tests:
           - not_null
           - unique
+      - name: order_purchase_timestamp
+        description: Historical merchant-local purchase timestamp without a time zone.
+        data_type: timestamp without time zone
+        config:
+          meta:
+            classification: analytical
+      - name: order_approved_at
+        description: Historical timestamp when the order was approved, when available.
+        data_type: timestamp without time zone
+        config:
+          meta:
+            classification: analytical
+      - name: order_delivered_carrier_date
+        description: Historical timestamp of handoff to the carrier, when available.
+        data_type: timestamp without time zone
+        config:
+          meta:
+            classification: analytical
+      - name: order_delivered_customer_date
+        description: Historical timestamp of delivery, when available.
+        data_type: timestamp without time zone
+        config:
+          meta:
+            classification: analytical
+      - name: order_estimated_delivery_date
+        description: Estimated delivery timestamp from the source. Reliability compares its calendar date.
+        data_type: timestamp without time zone
+        config:
+          meta:
+            classification: analytical
+      - name: item_count
+        description: Number of valid resolved line items on the order.
+        data_type: bigint
+        config:
+          meta:
+            classification: analytical
+      - name: delivery_days
+        description: Elapsed days for delivered orders with valid purchase and delivery timestamps.
+        data_type: numeric
+        config:
+          meta:
+            classification: analytical
+      - name: delivered_on_time
+        description: Calendar-date delivery flag for eligible orders. A null is ineligible.
+        data_type: boolean
+        config:
+          meta:
+            classification: analytical
+      - name: order_review_score
+        description: Arithmetic mean of valid review scores for an order.
+        data_type: numeric
+        config:
+          meta:
+            classification: analytical
   - name: fact_order_items
     description: "One row per order and item sequence. Price plus freight in BRL."
     columns:
       - name: order_id
+        description: Pseudonymous source order ID. Joins the order to its item, payment and review records.
+        data_type: text
+        config:
+          meta:
+            classification: pseudonymous
         data_tests:
           - not_null
           - relationships:
@@ -111,6 +325,11 @@ models:
                 to: ref('fact_orders')
                 field: order_id
       - name: product_key
+        description: Warehouse product business key.
+        data_type: text
+        config:
+          meta:
+            classification: analytical
         data_tests:
           - not_null
           - relationships:
@@ -118,6 +337,11 @@ models:
                 to: ref('dim_products')
                 field: product_key
       - name: seller_key
+        description: Warehouse copy of the pseudonymous seller ID.
+        data_type: text
+        config:
+          meta:
+            classification: pseudonymous
         data_tests:
           - not_null
           - relationships:
@@ -125,15 +349,35 @@ models:
                 to: ref('dim_sellers')
                 field: seller_key
       - name: price
+        description: Line-item price in BRL before freight.
+        data_type: numeric
+        config:
+          meta:
+            classification: financial
         data_tests:
           - not_null
       - name: freight_value
+        description: Line-item freight in BRL.
+        data_type: numeric
+        config:
+          meta:
+            classification: financial
         data_tests:
           - not_null
       - name: item_revenue
+        description: Line-item price plus freight in BRL.
+        data_type: numeric
+        config:
+          meta:
+            classification: financial
         data_tests:
           - not_null
       - name: customer_key
+        description: Warehouse copy of the pseudonymous source customer ID assigned to an order.
+        data_type: text
+        config:
+          meta:
+            classification: pseudonymous
         data_tests:
           - not_null
           - relationships:
@@ -141,6 +385,11 @@ models:
                 to: ref('dim_customers')
                 field: customer_key
       - name: location_key
+        description: Hash of the normalized zip prefix, city and state used for geography joins.
+        data_type: text
+        config:
+          meta:
+            classification: location
         data_tests:
           - not_null
           - relationships:
@@ -148,6 +397,11 @@ models:
                 to: ref('dim_location')
                 field: location_key
       - name: order_date
+        description: Calendar date of the order purchase in source merchant time.
+        data_type: date
+        config:
+          meta:
+            classification: analytical
         data_tests:
           - not_null
           - relationships:
@@ -155,12 +409,34 @@ models:
                 to: ref('dim_date')
                 field: date_day
       - name: order_item_id
+        description: Source line-item sequence within the order.
+        data_type: integer
+        config:
+          meta:
+            classification: analytical
         data_tests:
           - not_null
+      - name: order_status
+        description: Normalized source order status. Revenue KPIs use delivered orders.
+        data_type: text
+        config:
+          meta:
+            classification: analytical
+      - name: shipping_limit_date
+        description: Source seller shipment deadline, when available.
+        data_type: timestamp without time zone
+        config:
+          meta:
+            classification: analytical
   - name: fact_payments
     description: "One row per order and payment sequence. Multiple methods and installments can coexist."
     columns:
       - name: order_id
+        description: Pseudonymous source order ID. Joins the order to its item, payment and review records.
+        data_type: text
+        config:
+          meta:
+            classification: pseudonymous
         data_tests:
           - not_null
           - relationships:
@@ -168,12 +444,27 @@ models:
                 to: ref('fact_orders')
                 field: order_id
       - name: payment_value
+        description: Value in BRL of the individual payment or the sum in the reconciliation row.
+        data_type: numeric
+        config:
+          meta:
+            classification: financial
         data_tests:
           - not_null
       - name: payment_type
+        description: Normalized payment method reported by the source.
+        data_type: text
+        config:
+          meta:
+            classification: financial
         data_tests:
           - not_null
       - name: customer_key
+        description: Warehouse copy of the pseudonymous source customer ID assigned to an order.
+        data_type: text
+        config:
+          meta:
+            classification: pseudonymous
         data_tests:
           - not_null
           - relationships:
@@ -181,6 +472,11 @@ models:
                 to: ref('dim_customers')
                 field: customer_key
       - name: location_key
+        description: Hash of the normalized zip prefix, city and state used for geography joins.
+        data_type: text
+        config:
+          meta:
+            classification: location
         data_tests:
           - not_null
           - relationships:
@@ -188,6 +484,11 @@ models:
                 to: ref('dim_location')
                 field: location_key
       - name: order_date
+        description: Calendar date of the order purchase in source merchant time.
+        data_type: date
+        config:
+          meta:
+            classification: analytical
         data_tests:
           - not_null
           - relationships:
@@ -195,12 +496,34 @@ models:
                 to: ref('dim_date')
                 field: date_day
       - name: payment_sequential
+        description: Source payment sequence within the order.
+        data_type: integer
+        config:
+          meta:
+            classification: financial
         data_tests:
           - not_null
+      - name: order_status
+        description: Normalized source order status. Revenue KPIs use delivered orders.
+        data_type: text
+        config:
+          meta:
+            classification: analytical
+      - name: payment_installments
+        description: Nonnegative source installment count.
+        data_type: integer
+        config:
+          meta:
+            classification: financial
   - name: fact_reviews
     description: "One row per order and review ID. Review text is excluded from Gold."
     columns:
       - name: order_id
+        description: Pseudonymous source order ID. Joins the order to its item, payment and review records.
+        data_type: text
+        config:
+          meta:
+            classification: pseudonymous
         data_tests:
           - not_null
           - relationships:
@@ -208,9 +531,19 @@ models:
                 to: ref('fact_orders')
                 field: order_id
       - name: review_score
+        description: Individual review response on a one-to-five scale.
+        data_type: integer
+        config:
+          meta:
+            classification: analytical
         data_tests:
           - not_null
       - name: customer_key
+        description: Warehouse copy of the pseudonymous source customer ID assigned to an order.
+        data_type: text
+        config:
+          meta:
+            classification: pseudonymous
         data_tests:
           - not_null
           - relationships:
@@ -218,6 +551,11 @@ models:
                 to: ref('dim_customers')
                 field: customer_key
       - name: location_key
+        description: Hash of the normalized zip prefix, city and state used for geography joins.
+        data_type: text
+        config:
+          meta:
+            classification: location
         data_tests:
           - not_null
           - relationships:
@@ -225,6 +563,11 @@ models:
                 to: ref('dim_location')
                 field: location_key
       - name: order_date
+        description: Calendar date of the order purchase in source merchant time.
+        data_type: date
+        config:
+          meta:
+            classification: analytical
         data_tests:
           - not_null
           - relationships:
@@ -232,19 +575,142 @@ models:
                 to: ref('dim_date')
                 field: date_day
       - name: review_id
+        description: Pseudonymous review response ID, unique within an order.
+        data_type: text
+        config:
+          meta:
+            classification: pseudonymous
         data_tests:
           - not_null
+      - name: order_status
+        description: Normalized source order status. Revenue KPIs use delivered orders.
+        data_type: text
+        config:
+          meta:
+            classification: analytical
+      - name: review_creation_date
+        description: Source timestamp when the review form was generated.
+        data_type: timestamp without time zone
+        config:
+          meta:
+            classification: analytical
+      - name: review_answer_timestamp
+        description: Source timestamp when the review was submitted.
+        data_type: timestamp without time zone
+        config:
+          meta:
+            classification: analytical
   - name: dq_relationships
     description: "One row per unresolved child-parent link; a child may have multiple missing links."
     columns:
       - name: source_table
+        description: Source table of the unresolved relationship.
+        data_type: text
+        config:
+          meta:
+            classification: analytical
         data_tests:
           - not_null
       - name: record_id
+        description: Natural key string of the unresolved record.
+        data_type: text
+        config:
+          meta:
+            classification: pseudonymous
         data_tests:
           - not_null
       - name: missing_parent
+        description: Missing dimension or fact reference required for publication.
+        data_type: text
+        config:
+          meta:
+            classification: analytical
         data_tests:
           - not_null
   - name: kpi_reconciliation
     description: "One-row observed totals for this release. Used by automated source reconciliation."
+    columns:
+      - name: orders
+        description: Count of published orders across all statuses.
+        data_type: bigint
+        config:
+          meta:
+            classification: aggregate
+      - name: delivered_orders
+        description: Count of published orders marked delivered.
+        data_type: bigint
+        config:
+          meta:
+            classification: aggregate
+      - name: delivered_orders_with_items
+        description: Delivered orders with at least one valid line item.
+        data_type: bigint
+        config:
+          meta:
+            classification: aggregate
+      - name: timeliness_eligible
+        description: Delivered orders eligible for calendar-date timeliness evaluation.
+        data_type: bigint
+        config:
+          meta:
+            classification: aggregate
+      - name: on_time_orders
+        description: Eligible delivered orders that met the calendar-date estimate.
+        data_type: bigint
+        config:
+          meta:
+            classification: aggregate
+      - name: average_delivery_days
+        description: Mean elapsed delivery days among valid delivered records.
+        data_type: numeric
+        config:
+          meta:
+            classification: aggregate
+      - name: average_order_review
+        description: Mean of per-order review averages for reviewed delivered orders.
+        data_type: numeric
+        config:
+          meta:
+            classification: aggregate
+      - name: delivered_order_total
+        description: Sum of valid order item totals for delivered orders in BRL.
+        data_type: numeric
+        config:
+          meta:
+            classification: aggregate
+      - name: items
+        description: Count of published line items across all order statuses.
+        data_type: bigint
+        config:
+          meta:
+            classification: aggregate
+      - name: delivered_items
+        description: Count of published line items for delivered orders.
+        data_type: bigint
+        config:
+          meta:
+            classification: aggregate
+      - name: delivered_revenue
+        description: Sum of delivered item prices and freight in BRL.
+        data_type: numeric
+        config:
+          meta:
+            classification: aggregate
+      - name: payments
+        description: Count of published payment records across all order statuses.
+        data_type: bigint
+        config:
+          meta:
+            classification: aggregate
+      - name: payment_value
+        description: Value in BRL of the individual payment or the sum in the reconciliation row.
+        data_type: numeric
+        config:
+          meta:
+            classification: aggregate
+      - name: review_responses
+        description: Count of published valid review responses across all statuses.
+        data_type: bigint
+        config:
+          meta:
+            classification: aggregate

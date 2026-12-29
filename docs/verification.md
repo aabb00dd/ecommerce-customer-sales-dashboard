@@ -26,3 +26,17 @@ The [cloud reproduction guide](azure-fabric.md) describes the checked-in managed
 - The Power BI project is version controlled, and its design received a Windows desktop review. See the [report verification record](../powerbi/validation/README.md) for checks completed on the report and checks that require the loaded Desktop model.
 - Live cloud report refresh, scheduled Fabric orchestration and the GitHub Actions OIDC deployment require separate verification.
 - Integrate the optional alert webhook and Power BI gateway with your organization's credentials and service configuration.
+
+## Local platform extension
+
+| Area | Verification and scope |
+|---|---|
+| Batch regression | Rebuilt the full warehouse from the nine original files with local PostgreSQL 17.12. Published the historical snapshot and a 100-payment replay, then reran the identical replay and observed `skipped`. All 14 source-to-Gold metrics matched, including 99,441 total orders, 96,478 deliveries, 110,197 delivered items and R$15,419,773.75. Both dbt builds passed 73 data tests. The new seller index was present after publication. [Batch evidence](evidence/local-batch-verification.json) |
+| Streaming | Kafka 4.1.1 and Spark 4.0.5 processed 198,882 saved messages across two simulated deliveries of the Olist snapshot. The isolated recheck retained one event per order and categorized the second 99,441 messages as duplicates. The local warehouse retained 99,441 canonical orders. The targeted integration fixture also covers recent and expired delayed events, conflicting and malformed payloads, and offsets recovered from a restarted consumer. [Full replay evidence](evidence/streaming-full-replay.json) · [Streaming guide](streaming.md) |
+| SQL | `EXPLAIN (ANALYZE, BUFFERS)` showed a median of 0.081 ms with the index versus 0.570 ms under the existing indexes for the measured seller-month trend. The full ranking still used a sequential scan. [Benchmark and limitations](sql-performance.md) |
+| History | The dbt workflow captured 32,951 current product observations and no matched versions for purchases preceding those observations. The isolated simulated-change fixture tests updates, unchanged records, new records, and half-open temporal joins. Gold publication succeeded after the snapshot. [Product history](product-history.md) |
+| Governance | Parsed dbt with history enabled and generated the dictionary and Mermaid lineage for inspection in GitHub. [Lineage](lineage.md) · [Dictionary](data-dictionary.md) · [Access and retention](governance.md) |
+| Analysis | Ran the statistics module against the verified Gold export. The generated totals match the four headline KPIs. [Current report](business-insights.md) · [Calculated metrics](evidence/analysis/metrics.json) |
+| Power BI | Preserved the approved PBIP/TMDL and screenshots. Compared the nine headline KPIs and the July/SP reference values for all 31 measures against the Gold export. The queries, input parameters, expected app interactions and Windows-only items are in the report checklist. The scoped Gold reference checks the intended calculation. DAX execution, refresh and interactive verification require Power BI Desktop. [Report verification](../powerbi/validation/README.md) |
+
+The full data checks used the isolated local PostgreSQL and Kafka processes because the workspace's Docker storage driver exhausted disk space. The Compose profiles are part of the CI matrix. Existing Azure and Fabric evidence remains in the archived deployment records.

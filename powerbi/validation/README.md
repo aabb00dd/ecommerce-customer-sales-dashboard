@@ -34,3 +34,29 @@ The repository owner opened the project in Windows Power BI Desktop, approved th
 | YoY and MoM | The monthly growth chart defaults to January–July 2018. July 2018 delivered revenue of R$1,027,807.28 compared with R$566,299.08 in July 2017 and R$1,011,978.29 in June 2018. These complete periods yield 81.4955% YoY and 1.5642% MoM. | Execution of the period measures against the loaded model remains unverified. |
 | Item cohorts | The product example had 194 item rows across 186 distinct orders, with a 4.2258 review score and 18 low-scoring orders. The seller example had 1,148 item rows across 1,124 distinct orders, with a 4.1505 review score and 146 low-scoring orders. Both distinct-order averages differ from their item-weighted averages. | The performance capture matches both review scores at the reported precision of 4.23 and 4.15, and matches both low-scoring order counts. Results after changing a slicer remain unverified. |
 | Annualized customer revenue | The card defaults to August 2017–July 2018. Recalculating the full 12-month scope gave R$165.0235886602 per delivered customer. | The customer capture shows the expected R$165.02. Results after changing a slicer remain unverified. |
+
+## Repeatable checks for all measures
+
+The [scoped DAX query](scoped-measures.dax) exercises all 31 declared measures under July 2018 and customer state SP. [Expected values](scoped-expected.json) were independently calculated from the verified Gold Parquet release. These are Gold-side oracles. Only a Desktop run of the query can validate DAX execution.
+
+```sh
+uv run --locked --group analysis python powerbi/validation/measure_reference.py \
+  "$OLIST_GOLD_EXPORT_DIR" --out /tmp/olist-scoped-expected.json
+uv run --locked python powerbi/validation/measure_reference.py
+```
+
+## Windows Desktop checklist
+
+Use a copy of the PBIP. Connect it to the full Gold warehouse using the [report connection parameters](../README.md#connect-and-refresh). In Power BI Desktop use **Home → Refresh**, supply local read-only database credentials if prompted, wait for the import to finish, and confirm the four report pages render without relationship or query errors. Run both `full-snapshot.dax` and `scoped-measures.dax` in DAX Query View. Compare the nine full KPIs and all 31 scoped values, allowing the card display precision for presentation. For numeric query comparisons use an absolute tolerance of 0.0001 for decimal and ratio results. Record the Desktop version, data release and observed outputs before marking a check passed.
+
+| Action in Desktop | Expected check |
+|---|---|
+| Set Order date to July 1–31, 2018 and Customer state to SP on Executive Overview. Switch to each main page and return. Clear the state on Customer Analytics and return to Executive Overview. | Both selections follow the synchronized slicers. The combined scope gives 2,715 delivered orders and R$371,820.82. Clearing state restores national July results on every page. |
+| Apply July and SP on Product and Seller Performance. Clear both filters and compare the tables. | The scoped visual replaces 1 category, 19 products and 13 sellers relative to the full Top N lists. Compare the top IDs against the generated reference below. |
+| Right-click the scoped top product and use **Drill through → Product Detail**. Return with the Back button. Repeat on the scoped top seller. | Each page retains July and SP, lists only the selected ID, and the Back button restores the originating scope. Use Ctrl+click in Desktop edit mode. |
+| Select a category on Product and Seller Performance, inspect the product and seller visuals, then clear the selection. | Both tables narrow to the selected category and then restore their overall scope. |
+| With the slicers cleared, select canceled on the Executive Overview order-status chart and compare the All Orders card and delivered metrics. | All Orders shows 625. Delivered Revenue stays at R$15,419,773.75, and period trends retain their baseline values. |
+| Compare the July 2018 national growth values and July/SP values from DAX Query View. | National July returns 81.4955% YoY and 1.5642% MoM. The prior period totals and growth for SP match the scoped oracle. |
+| Compare customer and seller results with July/SP selected. Run the scoped query, clear SP for national scope, and check a seller detail ID. | Delivered Customers, Returning Customers and Repeat Purchase Rate match the scoped oracle. Seller review and eligibility metrics use distinct orders in the selected seller cohort. |
+
+Generate the exact Top N rank replacements and the full scoped product and seller IDs with `uv run --locked python powerbi/validation/check_gold_interactions.py "$OLIST_GOLD_EXPORT_DIR"`. Use the reported distinct-order review measures for the drill-through check.
