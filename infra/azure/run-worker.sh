@@ -46,9 +46,16 @@ apt-get install -y --no-install-recommends docker.io curl jq unzip ca-certificat
 systemctl start docker
 
 if ! command -v azcopy >/dev/null; then
-    curl -fsSL --retry 3 https://aka.ms/downloadazcopy-v10-linux -o azcopy.tar.gz
-    tar -xzf azcopy.tar.gz
-    install -m 755 azcopy_linux_amd64_*/azcopy /usr/local/bin/azcopy
+    azcopy_version=10.34.4
+    azcopy_archive="azcopy_linux_amd64_${azcopy_version}.tar.gz"
+    curl -fsSL --retry 3 \
+        "https://github.com/Azure/azure-storage-azcopy/releases/download/v${azcopy_version}/${azcopy_archive}" \
+        -o "$azcopy_archive"
+    printf '%s  %s\n' \
+        '7116b1faf2c2174ff1d4fb663b15f43212828d931b92c5c3e35aa12c047d7a01' \
+        "$azcopy_archive" | sha256sum --check --status
+    tar -xzf "$azcopy_archive" --no-same-owner
+    install -m 755 "azcopy_linux_amd64_${azcopy_version}/azcopy" /usr/local/bin/azcopy
 fi
 azcopy --version > "$evidence/azcopy-version.txt"
 
