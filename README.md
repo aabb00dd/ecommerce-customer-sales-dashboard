@@ -122,3 +122,16 @@ The integration tests exercise batch publication and retries, product history ch
 The historical dataset fits a full, indexed Gold rebuild. The pipeline only parses and merges new Silver batches, then publishes dbt-tested Gold atomically. Imports remain consistent until the next successful publish. The replay simulates arrival timing using the Olist snapshot. Source update history, deletions, and current production commerce events are outside the available dataset. Managing a large upstream change feed would require explicit event versions and an incremental Gold strategy.
 
 The [audit and implementation plan](docs/audit.md) records the baseline decisions. The [legacy folder](legacy/README.md) preserves the original exploration and Excel evidence. See [verified results and remaining steps](docs/verification.md) and [CV bullets](docs/cv.md).
+
+## Known limitations
+
+- The public Olist data represents a fixed 2016–2018 snapshot. Historical replay simulates arrival timing; it is not a live commerce feed and cannot establish upstream edits or deletions.
+- The batch warehouse rebuilds Gold at the scale of this snapshot. A substantially larger or frequently changing source needs an explicit change feed and incremental Gold strategy.
+- Cloud deployments, Fabric synchronization, and Power BI refresh depend on separately configured Azure/Fabric tenants, credentials, capacity, and client tooling. Live refresh, scheduled Fabric orchestration, and GitHub Actions OIDC deployment still require environment-specific verification.
+- Power BI DAX execution and interactive refresh checks require Power BI Desktop on Windows; the repository's validation record distinguishes checked-in reference calculations from those manual checks.
+
+See the [verification record](docs/verification.md) for evidence scope and the [deployment guide](docs/azure-fabric.md) for required cloud configuration.
+
+## License
+
+Project source code is licensed under the [MIT License](LICENSE.txt). The Olist dataset is separately provided by its publisher and remains subject to its own terms.
