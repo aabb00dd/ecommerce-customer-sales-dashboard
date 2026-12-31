@@ -8,6 +8,7 @@ The project currently declares version `2.0.0` in `pyproject.toml`. This patch r
 
 - Pin the Azure worker's AzCopy bootstrap to the immutable `v10.34.4` release asset and verify its SHA-256 digest before extracting or installing it.
 - Add a regression test that checks the AzCopy version, release URL, checksum, and verification-before-extraction order.
+- Initialize the Java CA trust store in the container image so Spark can resolve its Kafka connector dependencies over TLS.
 - Preserve the original MIT copyright attribution and add `aabb00dd` with the current year, 2026.
 - Clarify README license and third-party data terms, and explicitly document project limitations.
 
@@ -26,9 +27,18 @@ uv run --locked python scripts/check_doc_links.py README.md docs/{architecture,b
 uv run --locked dbt parse --project-dir analytics --profiles-dir analytics --vars '{"enable_product_history": true}'
 docker compose config --quiet
 docker compose --profile streaming config --quiet
+export POSTGRES_PASSWORD=local-test-password POSTGRES_PORT=55432
+docker compose up -d --wait postgres
+docker compose run --rm -e OLIST_INTEGRATION=1 pipeline pytest -m integration -q
+docker compose down -v
+docker compose --profile streaming build streaming
+docker compose --profile streaming run --rm -e OLIST_STREAMING_INTEGRATION=1 streaming pytest -m streaming -q
+docker compose --profile orchestration build airflow
 ```
 
-The CI workflow additionally builds the pipeline and Airflow images and runs the PostgreSQL/dbt integration fixture. The streaming integration fixture requires the Kafka profile. Azure deployment and Power BI Desktop interactions require separately configured external services and are not covered by these local checks.
+The Airflow image was checked by migrating its local metadata database, listing the `olist_daily` DAG, and asserting that `airflow dags list-import-errors` returned `[]`. The governance documentation generator was compared with the checked-in lineage and data dictionary. Validation completed with Ruff clean, 10 unit tests, 2 PostgreSQL/dbt integration tests, and 1 Kafka/Spark streaming integration test passing; the integration markers each reported one skipped test. The Power BI project and all 31 declared measures passed their repository checks, and 114 local documentation links were verified.
+
+The streaming integration fixture requires the Kafka profile. Azure deployment and Power BI Desktop interactions require separately configured external services and are not covered by these local checks.
 
 ### Known limitations
 
